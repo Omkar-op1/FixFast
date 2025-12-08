@@ -8,19 +8,18 @@ export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Fetch current config on load
   useEffect(() => {
-    const fetchConfig = async () => {
+    async function loadConfig() {
       try {
         const res = await fetch("/api/config");
         const data = await res.json();
         setServerUrl(data.serverUrl || "");
-      } catch (error) {
-        console.error("Failed to load config:", error);
+      } catch (err) {
+        console.error("Error loading config:", err);
       }
-    };
+    }
 
-    fetchConfig();
+    loadConfig();
   }, []);
 
   const updateConfig = async () => {
@@ -32,7 +31,7 @@ export default function AdminPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-admin-key": password, // auth header
+          "x-admin-key": password,
         },
         body: JSON.stringify({ serverUrl }),
       });
@@ -42,7 +41,7 @@ export default function AdminPage() {
       if (res.ok) {
         setMessage("✔ Config updated successfully!");
       } else {
-        setMessage(`❌ ${data.error || "Update failed"}`);
+        setMessage("❌ " + (data.error || "Update failed"));
       }
     } catch (error) {
       setMessage("❌ Error updating config");
@@ -52,14 +51,16 @@ export default function AdminPage() {
   };
 
   return (
-    <div style={{
-      maxWidth: "500px",
-      margin: "60px auto",
-      padding: "20px",
-      border: "1px solid #ddd",
-      borderRadius: "12px",
-      fontFamily: "Arial"
-    }}>
+    <div
+      style={{
+        maxWidth: "500px",
+        margin: "60px auto",
+        padding: "20px",
+        border: "1px solid #ddd",
+        borderRadius: "12px",
+        fontFamily: "Arial",
+      }}
+    >
       <h2>Admin Config Panel</h2>
 
       <label>Admin Password</label>
@@ -96,11 +97,7 @@ export default function AdminPage() {
         {loading ? "Saving..." : "Save Config"}
       </button>
 
-      {message && (
-        <p style={{ marginTop: 15 }}>
-          {message}
-        </p>
-      )}
+      {message && <p style={{ marginTop: 15 }}>{message}</p>}
     </div>
   );
 }
