@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 
-export async function POST(request: Request) {
+export async function POST(request) {
   const body = await request.json();
   
   const filePath = path.join(process.cwd(), "config", "config.json");
