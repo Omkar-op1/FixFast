@@ -1,81 +1,44 @@
 'use client';
+
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import Link from 'next/link';
+import { ArrowRight, Wrench } from 'lucide-react';
+
+const initialForm = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  phone: '',
+  password: '',
+  confirmPassword: '',
+};
 
 export default function TechnicianRegisterPage() {
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    experience: '',
-    skills: [],
-  });
+  const [formData, setFormData] = useState(initialForm);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const skillsList = [
-    'Smartphone Repair',
-    'Laptop Repair',
-    'AC Service',
-    'TV Repair',
-    'Appliance Repair',
-    'Data Recovery',
-    'Network Setup',
-    'Software Installation'
-  ];
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setFormData((current) => ({ ...current, [name]: value }));
+  }
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleSkillChange = (e) => {
-    const { value, checked } = e.target;
-    setFormData(prev => {
-      const skills = [...prev.skills];
-      if (checked) {
-        skills.push(value);
-      } else {
-        const index = skills.indexOf(value);
-        if (index !== -1) skills.splice(index, 1);
-      }
-      return { ...prev, skills };
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  async function handleSubmit(event) {
+    event.preventDefault();
     setError('');
-    
-    // Validation
+
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters');
-      return;
-    }
-
-    if (formData.skills.length === 0) {
-      setError('Please select at least one skill');
+      setError('Passwords do not match.');
       return;
     }
 
     setIsLoading(true);
-
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: formData.email,
           password: formData.password,
@@ -83,288 +46,70 @@ export default function TechnicianRegisterPage() {
           lastname: formData.lastName,
           phone: formData.phone,
           userType: 'technician',
-        })
+        }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Registration failed. Please try again.');
-      }
-
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Registration failed. Please try again.');
       router.push('/login?registered=technician');
-    } catch (err) {
-      setError(err.message || 'An error occurred during registration');
+    } catch (requestError) {
+      setError(requestError.message || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  };
+  }
+
+  const inputClass = 'mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 outline-none transition focus:border-blue-500';
+  const labelClass = 'block text-sm font-semibold text-slate-700';
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-md">
+    <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-14 sm:px-6">
+      <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,.08)] sm:p-9">
         <div className="text-center">
-          <h2 className="text-3xl font-extrabold text-gray-900">
-            Technician Registration
-          </h2>
-          <div className="mt-4 space-y-1">
-            <p className="text-sm text-gray-600">
-              Already have an account?{' '}
-              <Link
-                href="/login"
-                className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
-              >
-                Sign in
-              </Link>
-            </p>
-            <p className="text-sm text-gray-600">
-              Registering as a customer?{' '}
-              <Link
-                href="/register"
-                className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
-              >
-                Customer registration
-              </Link>
-            </p>
-          </div>
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><Wrench className="h-6 w-6" /></span>
+          <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Technician account</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Create your sign-in</h1>
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">Use your contact details to create a technician account. Booking requests assigned to your account will appear in the technician workspace.</p>
+          <p className="mt-4 text-sm text-slate-600">Already registered? <Link href="/login" className="font-semibold text-blue-700 hover:text-blue-900">Sign in</Link></p>
         </div>
 
-        {error && (
-          <div className="mt-4 bg-red-50 border-l-4 border-red-500 p-4 rounded" role="alert">
-            <div className="flex items-center">
-              <svg
-                className="h-5 w-5 text-red-500 mr-2"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span className="text-sm text-red-700">{error}</span>
+        {error && <p className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">{error}</p>}
+
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="firstName" className={labelClass}>First name</label>
+              <input id="firstName" name="firstName" value={formData.firstName} onChange={handleChange} required maxLength={80} autoComplete="given-name" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="lastName" className={labelClass}>Last name</label>
+              <input id="lastName" name="lastName" value={formData.lastName} onChange={handleChange} required maxLength={80} autoComplete="family-name" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="email" className={labelClass}>Email address</label>
+              <input id="email" name="email" type="email" value={formData.email} onChange={handleChange} required autoComplete="email" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="phone" className={labelClass}>Phone number</label>
+              <input id="phone" name="phone" type="tel" value={formData.phone} onChange={handleChange} required maxLength={32} autoComplete="tel" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="password" className={labelClass}>Password</label>
+              <input id="password" name="password" type="password" value={formData.password} onChange={handleChange} required minLength={8} maxLength={128} autoComplete="new-password" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="confirmPassword" className={labelClass}>Confirm password</label>
+              <input id="confirmPassword" name="confirmPassword" type="password" value={formData.confirmPassword} onChange={handleChange} required minLength={8} maxLength={128} autoComplete="new-password" className={inputClass} />
             </div>
           </div>
-        )}
-
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">
-                First name *
-              </label>
-              <input
-                id="firstName"
-                name="firstName"
-                type="text"
-                required
-                value={formData.firstName}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">
-                Last name *
-              </label>
-              <input
-                id="lastName"
-                name="lastName"
-                type="text"
-                required
-                value={formData.lastName}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                Email address *
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                placeholder="you@example.com"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
-                Phone number *
-              </label>
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                required
-                value={formData.phone}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                placeholder="+91 9876543210"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="experience" className="block text-sm font-medium text-gray-700">
-                Years of experience *
-              </label>
-              <input
-                id="experience"
-                name="experience"
-                type="number"
-                min="0"
-                max="50"
-                required
-                value={formData.experience}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="border-t border-gray-200 pt-4">
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              Your Skills * (Select at least one)
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {skillsList.map(skill => (
-                <div key={skill} className="relative flex items-start">
-                  <div className="flex items-center h-5">
-                    <input
-                      id={`skill-${skill}`}
-                      type="checkbox"
-                      value={skill}
-                      checked={formData.skills.includes(skill)}
-                      onChange={handleSkillChange}
-                      className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded"
-                    />
-                  </div>
-                  <div className="ml-3 text-sm">
-                    <label htmlFor={`skill-${skill}`} className="font-medium text-gray-700">
-                      {skill}
-                    </label>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Password *
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength="8"
-                value={formData.password}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                placeholder="At least 8 characters"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-                Confirm Password *
-              </label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength="8"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-start">
-            <div className="flex items-center h-5">
-              <input
-                id="terms"
-                name="terms"
-                type="checkbox"
-                required
-                className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded"
-              />
-            </div>
-            <div className="ml-3 text-sm">
-              <label htmlFor="terms" className="font-medium text-gray-700">
-                I agree to the{' '}
-                <Link href="/terms" className="text-blue-600 hover:text-blue-500">
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link href="/privacy" className="text-blue-600 hover:text-blue-500">
-                  Privacy Policy
-                </Link>
-              </label>
-            </div>
-          </div>
-
-          <div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-lg font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors ${
-                isLoading ? 'opacity-75 cursor-not-allowed' : ''
-              }`}
-            >
-              {isLoading ? (
-                <>
-                  <svg
-                    className="animate-spin -ml-1 mr-3 h-6 w-6 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Registering...
-                </>
-              ) : (
-                'Complete Technician Registration'
-              )}
-            </button>
-          </div>
+          <button type="submit" disabled={isLoading} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+            {isLoading ? 'Creating account…' : 'Create technician account'} {!isLoading && <ArrowRight className="h-4 w-4" />}
+          </button>
         </form>
+
+        <p className="mt-5 text-center text-xs leading-5 text-slate-500">
+          Need a customer account instead? <Link href="/register" className="font-semibold text-blue-700 hover:text-blue-900">Register here</Link>
+        </p>
       </div>
     </div>
   );
 }
-
-
-
-
-

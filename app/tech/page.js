@@ -1,291 +1,102 @@
-"use client"
-import { useState } from 'react'
-import { Wrench, Clock, MapPin, Smartphone, Check, X, Star, ChevronRight, ChevronLeft } from 'lucide-react'
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import { ArrowRight, CalendarDays, MapPin, Wrench } from 'lucide-react';
+import prisma from '@/lib/prisma';
+import { authOptions } from '@/lib/auth';
 
-export default function TechnicianDashboard() {
-  const [currentOrder, setCurrentOrder] = useState({
-    id: 'FX-784592',
-    customer: 'Rahul Sharma',
-    device: 'iPhone 13 Pro',
-    issue: 'Cracked screen replacement',
-    address: '123 Tech Park, Bangalore, 560001',
-    distance: '2.5 km away',
-    serviceFee: 150, // Technician's cut (80% of price)
-    platformFee: 700, // Platform's cut (20% of price)
-    estimatedTime: '45 minutes',
-    preferredTime: 'ASAP',
-    status: 'pending' // pending, accepted, completed
-  })
+const dateFormatter = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
-  const [slideAccepted, setSlideAccepted] = useState(false)
-  const [showDetails, setShowDetails] = useState(false)
+export default async function TechnicianDashboard() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) redirect('/login');
+  if (session.user.role !== 'technician') redirect('/');
 
-  const handleAccept = () => {
-    setSlideAccepted(true)
-    setTimeout(() => {
-      setCurrentOrder(prev => ({ ...prev, status: 'accepted' }))
-    }, 1000)
-  }
+  const bookings = await prisma.booking.findMany({
+    where: { technicianId: session.user.id },
+    orderBy: { createdAt: 'desc' },
+    include: {
+      customer: { select: { firstname: true, lastname: true, phone: true, address: true } },
+      service: { select: { name: true } },
+      payment: { select: { amount: true, status: true } },
+    },
+  });
 
-  const handleComplete = () => {
-    setCurrentOrder(prev => ({ ...prev, status: 'completed' }))
-  }
+  const activeCount = bookings.filter((booking) => ['Assigned', 'In Progress'].includes(booking.status)).length;
+  const completedCount = bookings.filter((booking) => booking.status === 'Completed').length;
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* Header */}
-      <header className="bg-white shadow-sm p-4">
-        <div className="container mx-auto flex items-center">
-          <h1 className="text-xl font-bold text-gray-800 flex items-center">
-            <Wrench className="w-5 h-5 mr-2 text-blue-600" />
-            Technician Dashboard
-          </h1>
-          <div className="ml-auto flex items-center">
-            <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
-              Available
-            </span>
+    <div className="min-h-[70vh] bg-slate-50">
+      <section className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-10 sm:px-6 md:flex-row md:items-end md:justify-between lg:px-8">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-700">Technician workspace</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Your assigned repair requests</h1>
+            <p className="mt-2 text-slate-600">Requests assigned to your account appear here.</p>
           </div>
+          <Link href="/contactUs" className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-blue-200 hover:text-blue-700 md:self-auto">
+            Need help? Contact us <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-      </header>
+      </section>
 
-      <main className="container mx-auto p-4">
-        {/* Current Order Card */}
-        {currentOrder.status === 'pending' && (
-          <div className="bg-white rounded-xl shadow-md overflow-hidden mb-6">
-            <div className="p-6">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">New Service Request</h2>
-              
-              <div className="flex items-start mb-4">
-                <div className="bg-blue-100 p-3 rounded-lg mr-4">
-                  <Smartphone className="w-6 h-6 text-blue-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold">{currentOrder.device}</h3>
-                  <p className="text-gray-600">{currentOrder.issue}</p>
-                </div>
-              </div>
-
-              <div className="space-y-3 mb-6">
-                <div className="flex items-center text-gray-600">
-                  <MapPin className="w-4 h-4 mr-2" />
-                  <span>{currentOrder.address} ({currentOrder.distance})</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <Clock className="w-4 h-4 mr-2" />
-                  <span>Preferred time: {currentOrder.preferredTime === 'ASAP' ? 'Immediately' : currentOrder.preferredTime}</span>
-                </div>
-              </div>
-
-              {/* Slide to Accept Button */}
-              <div className="relative bg-gray-200 rounded-full h-12 mb-6">
-                <div 
-                  className={`absolute top-0 left-0 h-full rounded-full flex items-center justify-center transition-all duration-300 ${
-                    slideAccepted ? 'bg-green-500 w-full' : 'bg-blue-600 w-1/4'
-                  }`}
-                  style={{
-                    width: slideAccepted ? '100%' : '100%',
-                    left: slideAccepted ? '0' : '0'
-                  }}
-                >
-                  <button
-                    className={`absolute left-0 top-0 h-full aspect-square rounded-full bg-white shadow-md flex items-center justify-center transition-transform duration-300 ${
-                      slideAccepted ? 'transform translate-x-full' : ''
-                    }`}
-                    style={{
-                      transform: slideAccepted ? 'translateX(calc(100% - 3rem))' : 'translateX(0)',
-                      pointerEvents: slideAccepted ? 'none' : 'auto'
-                    }}
-                    onMouseDown={handleAccept}
-                    onTouchStart={handleAccept}
-                  >
-                    {slideAccepted ? (
-                      <Check className="w-5 h-5 text-green-500" />
-                    ) : (
-                      <ChevronRight className="w-5 h-5 text-blue-600" />
-                    )}
-                  </button>
-                  <span className="text-white font-medium ml-4">
-                    {slideAccepted ? 'Order Accepted!' : 'Slide to Accept'}
-                  </span>
-                </div>
-              </div>
-
-              <button 
-                onClick={() => setShowDetails(!showDetails)}
-                className="text-blue-600 font-medium flex items-center"
-              >
-                {showDetails ? 'Hide Details' : 'View Full Details'}
-                {showDetails ? (
-                  <ChevronLeft className="w-4 h-4 ml-1" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 ml-1" />
-                )}
-              </button>
-
-              {showDetails && (
-                <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                  <h4 className="font-medium mb-2">Service Details</h4>
-                  <ul className="space-y-2 text-sm">
-                    <li className="flex justify-between">
-                      <span className="text-gray-600">Customer:</span>
-                      <span>{currentOrder.customer}</span>
-                    </li>
-                    <li className="flex justify-between">
-                      <span className="text-gray-600">Estimated Time:</span>
-                      <span>{currentOrder.estimatedTime}</span>
-                    </li>
-                    <li className="flex justify-between">
-                     
-                    </li>
-                    <li className="flex justify-between">
-                      <span className="text-gray-600">Your Earnings:</span>
-                      <span className="font-medium">₹{currentOrder.serviceFee}</span>
-                    </li>
-                    <li className="flex justify-between text-gray-500 text-xs">
-                      <span>Platform Fee (20%):</span>
-                      <span>₹{currentOrder.platformFee}</span>
-                    </li>
-                  </ul>
-                </div>
-              )}
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            ['Assigned requests', activeCount],
+            ['Completed requests', completedCount],
+            ['All assigned', bookings.length],
+          ].map(([label, count]) => (
+            <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-sm font-medium text-slate-500">{label}</p>
+              <p className="mt-2 text-3xl font-bold tracking-tight text-slate-950">{count}</p>
             </div>
-          </div>
-        )}
-
-        {/* Accepted Order Display */}
-        {currentOrder.status === 'accepted' && (
-          <div className="bg-white rounded-xl shadow-md overflow-hidden mb-6">
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-gray-800">Current Service</h2>
-                  <p className="text-green-600 font-medium">Order Accepted</p>
-                </div>
-                <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm">
-                  In Progress
-                </div>
-              </div>
-
-              <div className="flex items-start mb-4">
-                <div className="bg-blue-100 p-3 rounded-lg mr-4">
-                  <Smartphone className="w-6 h-6 text-blue-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold">{currentOrder.device}</h3>
-                  <p className="text-gray-600">{currentOrder.issue}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-sm text-gray-600">Customer</p>
-                  <p className="font-medium">{currentOrder.customer}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-sm text-gray-600">Earnings</p>
-                  <p className="font-medium">₹{currentOrder.serviceFee}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-sm text-gray-600">Distance</p>
-                  <p className="font-medium">{currentOrder.distance}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-sm text-gray-600">Time</p>
-                  <p className="font-medium">{currentOrder.estimatedTime}</p>
-                </div>
-              </div>
-
-              <div className="space-y-3 mb-6">
-                <div className="flex items-start text-gray-600">
-                  <MapPin className="w-4 h-4 mr-2 mt-1 flex-shrink-0" />
-                  <span>{currentOrder.address}</span>
-                </div>
-              </div>
-
-              <button 
-                onClick={handleComplete}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
-              >
-                Mark as Completed
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Completed Order Display */}
-        {currentOrder.status === 'completed' && (
-          <div className="bg-white rounded-xl shadow-md overflow-hidden mb-6">
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-gray-800">Service Completed</h2>
-                  <p className="text-green-600 font-medium">₹{currentOrder.serviceFee} earned</p>
-                </div>
-                <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm">
-                  Completed
-                </div>
-              </div>
-
-              <div className="flex items-center justify-center bg-green-50 rounded-full w-16 h-16 mx-auto mb-4">
-                <Check className="w-8 h-8 text-green-500" />
-              </div>
-
-              <div className="text-center mb-6">
-                <h3 className="font-bold text-lg mb-1">{currentOrder.device}</h3>
-                <p className="text-gray-600 mb-4">{currentOrder.issue}</p>
-                <p className="text-gray-800">You helped {currentOrder.customer} today!</p>
-              </div>
-
-              <div className="bg-gray-50 p-4 rounded-lg mb-6">
-                <h4 className="font-medium mb-3">Payment Summary</h4>
-                <ul className="space-y-2">
-                
-                  <li className="flex justify-between">
-                    <span className="text-gray-600">Your Earnings (80%):</span>
-                    <span className="font-medium">₹{currentOrder.serviceFee}</span>
-                  </li>
-                  <li className="flex justify-between text-gray-500 text-sm">
-                    <span>Platform Fee (20%):</span>
-                    <span>₹{currentOrder.platformFee}</span>
-                  </li>
-                </ul>
-              </div>
-
-              <button className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
-                Find Next Service
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Stats Overview */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          <div className="bg-white p-4 rounded-xl shadow-sm">
-            <p className="text-gray-600 text-sm">Today's Earnings</p>
-            <p className="text-2xl font-bold">₹150</p>
-          </div>
-          <div className="bg-white p-4 rounded-xl shadow-sm">
-            <p className="text-gray-600 text-sm">Completed Today</p>
-            <p className="text-2xl font-bold">3</p>
-          </div>
+          ))}
         </div>
 
-        {/* Rating Display */}
-        <div className="bg-white p-4 rounded-xl shadow-sm mb-6">
-          <div className="flex items-center">
-            <div className="bg-yellow-100 p-2 rounded-full mr-3">
-              <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
-            </div>
-            <div>
-              <p className="font-medium">Your Rating</p>
-              <p className="text-gray-600 flex items-center">
-                <span className="text-xl font-bold mr-1">4.8</span>/5
-                <span className="text-gray-400 text-sm ml-2">(128 reviews)</span>
-              </p>
-            </div>
+        <section className="mt-8">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="text-xl font-bold text-slate-950">Bookings</h2>
+            <span className="text-sm text-slate-500">{bookings.length} total</span>
           </div>
-        </div>
-      </main>
+
+          {bookings.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><Wrench className="h-6 w-6" /></span>
+              <h3 className="mt-5 text-lg font-bold text-slate-950">No requests assigned yet</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">When a booking is assigned to your account, its reference and service details will show up here.</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {bookings.map((booking) => (
+                <article key={booking.id} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-blue-700">{booking.bookingNumber}</p>
+                      <h3 className="mt-2 text-lg font-bold text-slate-950">{booking.service.name}</h3>
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{booking.status}</span>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-slate-600">{booking.issueDescription || booking.deviceModel || 'Repair request'}</p>
+                  <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 text-sm text-slate-600 sm:grid-cols-2">
+                    <div className="flex items-start gap-2">
+                      <span className="font-medium text-slate-900">Customer</span>
+                      <span>{booking.customer.firstname} {booking.customer.lastname}</span>
+                    </div>
+                    {booking.customer.phone && <div className="flex items-center gap-2"><span className="font-medium text-slate-900">Phone</span><a className="text-blue-700 hover:underline" href={`tel:${booking.customer.phone}`}>{booking.customer.phone}</a></div>}
+                    <div className="flex items-start gap-2 sm:col-span-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /><span>{booking.customer.address || 'No address provided'}</span></div>
+                    <div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-slate-400" /><span>{dateFormatter.format(booking.createdAt)}</span></div>
+                    <div><span className="font-medium text-slate-900">Payment</span><span className="ml-2">{booking.payment?.status || booking.paymentStatus}{booking.payment?.amount ? ` · ₹${booking.payment.amount}` : ''}</span></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
-  )
+  );
 }

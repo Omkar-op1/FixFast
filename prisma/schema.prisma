@@ -3,12 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
 }
 
 model User {
-  id        String  @id @default(uuid())
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
   firstname String
   lastname  String
   email     String  @unique
@@ -27,7 +27,7 @@ model User {
 }
 
 model Service {
-  id          String @id @default(uuid())
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
   name        String
   description String
   price       Float
@@ -39,10 +39,11 @@ model Service {
 }
 
 model Booking {
-  id              String  @id @default(uuid())
-  customerId      String  
-  technicianId    String?  
-  serviceId       String  
+  id              String  @id @default(auto()) @map("_id") @db.ObjectId
+  bookingNumber   String  @unique
+  customerId      String  @db.ObjectId
+  technicianId    String? @db.ObjectId
+  serviceId       String  @db.ObjectId
 
   customer        User  @relation("CustomerBookings", fields: [customerId], references: [id])
   technician      User? @relation("TechnicianBookings", fields: [technicianId], references: [id])
@@ -53,16 +54,25 @@ model Booking {
   paymentMethod   String  // 'Online', 'Cash on Delivery'
   customerLat     Float
   customerLng     Float
+  deviceModel     String?
+  issueDescription String?
+  preferredTime   String   @default("ASAP")
+  createdAt       DateTime @default(now())
   assignedAt      DateTime?
   completedAt     DateTime?
 
   payment         Payment? // ✅ Fixed relation by removing `@relation(fields: [id], references: [bookingId])`
 }
 
+model BookingSequence {
+  id    String @id @map("_id")
+  value Int    @default(0)
+}
+
 model Payment {
-  id          String  @id @default(uuid())
-  bookingId   String  @unique  // ✅ Keep @unique to maintain one-to-one relation
-  customerId  String  
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  bookingId   String  @unique @db.ObjectId
+  customerId  String  @db.ObjectId
 
   booking     Booking @relation(fields: [bookingId], references: [id]) // ✅ Keep reference here only
   customer    User    @relation(fields: [customerId], references: [id])
@@ -70,6 +80,25 @@ model Payment {
   amount      Float
   status      String  // 'Paid', 'Failed'
   method      String  // 'UPI', 'Card', 'Cash on Delivery'
+  providerOrderId   String? @unique
+  providerPaymentId String? @unique
   createdAt   DateTime @default(now())
+}
+
+model EmailOtp {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  email       String
+  codeHash    String
+  purpose     String   @default("booking")
+  firstname   String   @default("")
+  lastname    String   @default("")
+  phone       String   @default("")
+  address     String   @default("")
+  attempts    Int      @default(0)
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  consumedAt  DateTime?
+
+  @@index([email, createdAt])
 }
 

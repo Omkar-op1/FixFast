@@ -4,22 +4,26 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-  "build": "prisma generate && next build",
+    "db:push": "prisma db push",
+    "db:generate": "prisma generate",
+    "db:backfill-booking-numbers": "node --env-file=.env prisma/backfill-booking-numbers.js",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",
     "@react-google-maps/api": "^2.20.6",
+    "@vercel/blob": "^0.23.2",
     "bcryptjs": "^3.0.2",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.487.0",
     "next": "15.2.4",
     "next-auth": "^4.24.11",
     "node": "^23.11.0",
+    "nodemailer": "^6.10.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "@vercel/blob": "^0.23.2",
     "yallist": "^5.0.0"
   },
   "devDependencies": {

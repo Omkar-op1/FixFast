@@ -1,112 +1,53 @@
 import Link from 'next/link';
-import { Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
+import { ArrowUpRight, Wrench } from 'lucide-react';
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-white py-12">
-      <div className="container mx-auto px-4">
-        <div className="grid md:grid-cols-4 gap-8">
+    <footer className="bg-slate-950 text-white">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <h3 className="text-xl font-bold mb-4">FixFast</h3>
-            <p className="text-gray-400">
-              On-demand repair services for all your electronics and appliances.
-            </p>
-            <div className="flex space-x-4 mt-6">
-              <a href="#" className="text-gray-400 hover:text-white">
-                <Facebook />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white">
-                <Twitter />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white">
-                <Instagram />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white">
-                <Linkedin />
-              </a>
+            <div className="mb-4 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600"><Wrench className="h-5 w-5" /></span>
+              <span className="text-xl font-bold">FixFast</span>
             </div>
+            <p className="max-w-xs text-sm leading-6 text-slate-400">
+              A clearer way to request device repairs and keep track of your booking.
+            </p>
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4">Services</h4>
-            <ul className="space-y-2">
-              <li>
-                <Link href="/services/smartphone" className="text-gray-400 hover:text-white">
-                  Smartphone Repair
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/laptop" className="text-gray-400 hover:text-white">
-                  Laptop Repair
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/tv" className="text-gray-400 hover:text-white">
-                  TV Repair
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/ac" className="text-gray-400 hover:text-white">
-                  AC Service
-                </Link>
-              </li>
+            <h4 className="mb-4 text-sm font-semibold">Services</h4>
+            <ul className="space-y-3 text-sm">
+              <li><Link href="/services" className="text-slate-400 hover:text-white">Smartphone repair</Link></li>
+              <li><Link href="/services" className="text-slate-400 hover:text-white">Laptop repair</Link></li>
+              <li><Link href="/services" className="text-slate-400 hover:text-white">TV repair</Link></li>
+              <li><Link href="/services" className="text-slate-400 hover:text-white">AC service</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4">Company</h4>
-            <ul className="space-y-2">
-              <li>
-                <Link href="/about" className="text-gray-400 hover:text-white">
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link href="/careers" className="text-gray-400 hover:text-white">
-                  Careers
-                </Link>
-              </li>
-              <li>
-                <Link href="/blog" className="text-gray-400 hover:text-white">
-                  Blog
-                </Link>
-              </li>
-              <li>
-                <Link href="/press" className="text-gray-400 hover:text-white">
-                  Press
-                </Link>
-              </li>
+            <h4 className="mb-4 text-sm font-semibold">Company</h4>
+            <ul className="space-y-3 text-sm">
+              <li><Link href="/aboutUs" className="text-slate-400 hover:text-white">About us</Link></li>
+              <li><Link href="/pricing" className="text-slate-400 hover:text-white">Pricing</Link></li>
+              <li><Link href="/contactUs" className="text-slate-400 hover:text-white">Contact</Link></li>
+              <li><Link href="/register/technician" className="inline-flex items-center gap-1 text-slate-400 hover:text-white">Become a technician <ArrowUpRight className="h-3.5 w-3.5" /></Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4">Support</h4>
-            <ul className="space-y-2">
-              <li>
-                <Link href="/contact" className="text-gray-400 hover:text-white">
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link href="/faq" className="text-gray-400 hover:text-white">
-                  FAQs
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="text-gray-400 hover:text-white">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="text-gray-400 hover:text-white">
-                  Terms of Service
-                </Link>
-              </li>
+            <h4 className="mb-4 text-sm font-semibold">Support</h4>
+            <ul className="space-y-3 text-sm">
+              <li><Link href="/contactUs" className="text-slate-400 hover:text-white">Contact us</Link></li>
+              <li><Link href="/Book" className="text-slate-400 hover:text-white">Book a repair</Link></li>
+              <li><Link href="/order" className="text-slate-400 hover:text-white">My bookings</Link></li>
+              <li><Link href="/pricing" className="text-slate-400 hover:text-white">Pricing details</Link></li>
             </ul>
           </div>
         </div>
 
-        <div className="border-t border-gray-800 mt-12 pt-8 text-center text-gray-400">
+        <div className="mt-12 border-t border-slate-800 pt-7 text-center text-sm text-slate-500">
           <p>© {new Date().getFullYear()} FixFast. All rights reserved.</p>
         </div>
       </div>

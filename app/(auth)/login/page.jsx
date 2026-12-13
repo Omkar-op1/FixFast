@@ -1,15 +1,24 @@
 'use client';
-import { signIn } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [authMode, setAuthMode] = useState('password');
+  const [otpRequested, setOtpRequested] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const registered = new URLSearchParams(window.location.search).get('registered');
+    if (registered) setNotice('Your account is ready. Sign in to continue.');
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -17,53 +26,69 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const result = await signIn('credentials', {
+      if (authMode === 'otp' && !otpRequested) {
+        const response = await fetch('/api/auth/login-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to send a sign-in code.');
+        setOtpRequested(true);
+        setNotice(data.message);
+        return;
+      }
+
+      const result = await signIn(authMode === 'otp' ? 'email-otp' : 'credentials', {
         redirect: false,
         email,
-        password,
+        ...(authMode === 'otp' ? { code: otpCode } : { password }),
       });
-
-      if (result?.error) {
-        setError(result.error === 'CredentialsSignin' 
-          ? 'Invalid email or password' 
-          : 'Error');
-      } else {
-        if(email==='tech@gmail.com')
-        {
-           router.replace('/tech');
-        }else{
-           router.replace('/');
-        }
-       
+      if (!result?.ok || result.error) {
+        setError(authMode === 'otp' ? 'That code is invalid or expired.' : 'Invalid email or password');
+        return;
       }
+
+      const session = await getSession();
+      router.replace(session?.user?.role === 'technician' ? '/tech' : '/');
     } catch (err) {
-      setError('An unexpected error occurred. Please try again.');
+      setError(err.message || 'An unexpected error occurred. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-lg shadow-md">
+    <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-14 sm:px-6">
+      <div className="w-full max-w-md space-y-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,.08)] sm:p-9">
         <div className="text-center">
-          <h2 className="text-3xl font-extrabold text-gray-900">
-            Sign in to your account
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+            <span className="text-lg font-bold">F</span>
+          </div>
+          <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Welcome back</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
+            Sign in to FixFast
           </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Or{' '}
+          <p className="mt-3 text-sm text-slate-600">
+            New to FixFast?{' '}
             <Link
               href="/register"
-              className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
+              className="font-semibold text-blue-700 hover:text-blue-900"
             >
-              create a new account
+              Create an account
             </Link>
           </p>
         </div>
 
+        {notice && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
+            {notice}
+          </div>
+        )}
+
         {error && (
           <div
-            className="mt-4 bg-red-50 border-l-4 border-red-500 p-4 rounded"
+            className="rounded-xl border border-rose-200 bg-rose-50 p-4"
             role="alert"
           >
             <div className="flex">
@@ -89,12 +114,9 @@ export default function LoginPage() {
         )}
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="rounded-md shadow-sm space-y-4">
+          <div className="space-y-5">
             <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700"
-              >
+              <label htmlFor="email" className="block text-sm font-semibold text-slate-700">
                 Email address
               </label>
               <input
@@ -105,15 +127,15 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+                className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 shadow-sm outline-none transition focus:border-blue-500"
                 placeholder="you@example.com"
               />
             </div>
 
-            <div>
+            {authMode === 'password' ? <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-gray-700"
+                className="block text-sm font-semibold text-slate-700"
               >
                 Password
               </label>
@@ -125,43 +147,35 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+                className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 shadow-sm outline-none transition focus:border-blue-500"
                 placeholder="••••••••"
               />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <input
-                id="remember-me"
-                name="remember-me"
-                type="checkbox"
-                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-              />
-              <label
-                htmlFor="remember-me"
-                className="ml-2 block text-sm text-gray-900"
-              >
-                Remember me
-              </label>
-            </div>
-
-            <div className="text-sm">
-              <Link
-                href="/forgot-password"
-                className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
-              >
-                Forgot your password?
-              </Link>
-            </div>
+            </div> : otpRequested ? (
+              <div>
+                <label htmlFor="otp" className="block text-sm font-semibold text-slate-700">Email verification code</label>
+                <input
+                  id="otp"
+                  name="otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-lg font-semibold tracking-[0.4em] text-slate-950 shadow-sm outline-none focus:border-blue-500"
+                  placeholder="000000"
+                />
+              </div>
+            ) : null}
           </div>
 
           <div>
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors ${
+              className={`flex w-full justify-center rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                 isLoading ? 'opacity-75 cursor-not-allowed' : ''
               }`}
             >
@@ -190,11 +204,25 @@ export default function LoginPage() {
                   Signing in...
                 </>
               ) : (
-                'Sign in'
+                authMode === 'password' ? 'Sign in' : otpRequested ? 'Verify code & sign in' : 'Send email code'
               )}
             </button>
           </div>
         </form>
+
+        <button
+          type="button"
+          onClick={() => {
+            setAuthMode(authMode === 'password' ? 'otp' : 'password');
+            setOtpRequested(false);
+            setOtpCode('');
+            setError('');
+            setNotice('');
+          }}
+          className="w-full text-center text-sm font-semibold text-blue-700 hover:text-blue-900"
+        >
+          {authMode === 'password' ? 'Sign in with an email code instead' : 'Use your password instead'}
+        </button>
       </div>
     </div>
   );

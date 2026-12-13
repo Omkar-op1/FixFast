@@ -1,121 +1,52 @@
-// app/about/page.jsx
 import Link from 'next/link';
-import StatsCard from '@/components/StatsCard';
+import { ArrowRight, ClipboardCheck, Eye, Layers3 } from 'lucide-react';
 
-const AboutPage = () => {
+const principles = [
+  { icon: Eye, title: 'Clear expectations', text: 'Show the booking steps and the checkout amount before asking you to pay.' },
+  { icon: ClipboardCheck, title: 'Useful details', text: 'Collect the device, issue, contact, and visit information needed to create a repair request.' },
+  { icon: Layers3, title: 'A record you can return to', text: 'Keep confirmed booking details accessible from your customer account.' },
+];
+
+export default function AboutPage() {
   return (
-    <div className="font-sans">
-      {/* Hero Banner - Matches Homepage */}
-      <div className="bg-blue-600 text-white py-20 text-center">
-        <div className="max-w-4xl mx-auto px-4">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">About FixFast</h1>
-          <p className="text-xl md:text-2xl mb-8">
-            Fast, reliable repair services since 2020
-          </p>
-          <Link 
-            href="/book-now" 
-            className="bg-white text-blue-600 font-bold py-3 px-8 rounded-full hover:bg-blue-50 transition duration-300 inline-block"
-          >
-            Book a Technician Now
-          </Link>
+    <div className="bg-white">
+      <section className="bg-slate-950 text-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-300">About FixFast</p>
+          <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Repair booking should feel simple, not uncertain.</h1>
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">FixFast helps customers submit repair requests and manage the booking online, from describing an issue through payment confirmation.</p>
         </div>
-      </div>
+      </section>
 
-      {/* Stats Section - Matches Homepage */}
-      <div className="bg-white py-12">
-        <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 px-4">
-          <StatsCard number="10K+" label="Repairs Completed" />
-          <StatsCard number="4.9" label="Customer Rating" />
-          <StatsCard number="98%" label="Success Rate" />
-          <StatsCard number="10min" label="Avg. Response" />
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr]">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-700">Our approach</p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">Useful information at every step.</h2>
+          </div>
+          <div className="space-y-5">
+            {principles.map(({ icon: Icon, title, text }) => (
+              <article key={title} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
+                <div><h3 className="font-bold text-slate-950">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{text}</p></div>
+              </article>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-4 py-16">
-        {/* Our Story Section */}
-        <section className="mb-16">
-          <h2 className="text-3xl font-bold text-gray-800 mb-6">
-            Our Story
-          </h2>
-          <div className="bg-white rounded-lg shadow-md p-8">
-            <p className="text-lg text-gray-600 leading-relaxed">
-              FixFast was founded with a simple mission: to make appliance and electronics repairs as convenient as ordering food delivery. 
-              Since our launch in 2025, we've grown to become the most trusted on-demand repair service, completing over 10,000 repairs 
-              with a 98% success rate and maintaining a 4.9 customer rating.
-            </p>
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-blue-700 p-8 text-white sm:p-10 md:flex-row md:items-center">
+          <div>
+            <h2 className="text-2xl font-bold">Have a device that needs attention?</h2>
+            <p className="mt-2 text-blue-100">Start a repair request or get in touch with the FixFast team.</p>
           </div>
-        </section>
-
-        {/* Why Choose Us Section */}
-        <section className="mb-16">
-          <h2 className="text-3xl font-bold text-gray-800 mb-6">
-            Why Choose FixFast
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300">
-              <div className="text-blue-600 text-2xl mb-3">⚡</div>
-              <h3 className="text-xl font-semibold mb-2">Lightning Fast</h3>
-              <p className="text-gray-600">Average technician response time of just 10 minutes</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300">
-              <div className="text-blue-600 text-2xl mb-3">🔧</div>
-              <h3 className="text-xl font-semibold mb-2">Expert Technicians</h3>
-              <p className="text-gray-600">All our technicians are certified and background-checked</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300">
-              <div className="text-blue-600 text-2xl mb-3">🛡️</div>
-              <h3 className="text-xl font-semibold mb-2">90-Day Warranty</h3>
-              <p className="text-gray-600">All repairs come with our industry-leading warranty</p>
-            </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/Book" className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-blue-800 hover:bg-blue-50">Book a repair <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/contactUs" className="inline-flex h-11 items-center rounded-xl border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10">Contact</Link>
           </div>
-        </section>
-
-        {/* Our Team Section */}
-        <section>
-          <h2 className="text-3xl font-bold text-gray-800 mb-6">
-            Our Team
-          </h2>
-          <div className="bg-white rounded-lg shadow-md p-8 mb-8">
-            <p className="text-lg text-gray-600 leading-relaxed mb-6">
-              The FixFast team consists of passionate professionals dedicated to changing the repair industry. From our customer service 
-              representatives to our field technicians, every team member shares our commitment to quality, speed, and customer satisfaction.
-            </p>
-            <div className="flex justify-center">
-              <Link 
-                href="/team" 
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition duration-300"
-              >
-                Meet Our Team
-              </Link>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* CTA Section - Matches Homepage */}
-      <div className="bg-blue-600 text-white py-16">
-        <div className="max-w-4xl mx-auto text-center px-4">
-          <h2 className="text-3xl font-bold mb-6">Ready to Get Your Device Fixed?</h2>
-          <p className="text-xl mb-8">
-            Our technicians are standing by to help you with all your repair needs.
-          </p>
-          <Link 
-            href="/book-now" 
-            className="bg-white text-blue-600 font-bold py-3 px-8 rounded-full hover:bg-blue-50 transition duration-300 inline-block mx-2"
-          >
-            Book Now
-          </Link>
-          <Link 
-            href="/contact" 
-            className="bg-transparent border-2 border-white text-white font-bold py-3 px-8 rounded-full hover:bg-white hover:text-blue-600 transition duration-300 inline-block mx-2"
-          >
-            Contact Us
-          </Link>
         </div>
-      </div>
+      </section>
     </div>
   );
-};
-
-export default AboutPage;
+}

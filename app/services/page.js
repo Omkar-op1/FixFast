@@ -1,195 +1,80 @@
-// app/services/page.jsx
 import Link from 'next/link';
-import Image from 'next/image';
+import {
+  AirVent,
+  ArrowRight,
+  Gamepad2,
+  Headphones,
+  Laptop,
+  Printer,
+  Smartphone,
+  Tablet,
+  Tv,
+  Watch,
+} from 'lucide-react';
 
-const ServicesPage = () => {
-  const serviceCategories = [
-    {
-      title: 'Smartphone Repairs',
-      services: [
-        'Screen replacement',
-        'Battery replacement',
-        'Water damage repair',
-        'Charging port repair',
-        'Software issues'
-      ],
-      icon: '/img/phone.jpeg'
-    },
-    {
-      title: 'Laptop & Computer Repairs',
-      services: [
-        'Screen replacement',
-        'Keyboard repair',
-        'Virus removal',
-        'Hardware upgrades',
-        'Software installation'
-      ],
-      icon: '/img/laptop.jpeg'
-    },
-    {
-      title: 'Home Appliance Repairs',
-      services: [
-        'AC repair & servicing',
-        'Refrigerator repair',
-        'Washing machine repair',
-        'Microwave repair',
-        'Television repair'
-      ],
-      icon: '/img/appliance.jpeg'
-    },
-    {
-      title: 'Other Services',
-      services: [
-        'Smart home device setup',
-        'Network troubleshooting',
-        'Data recovery',
-        'Device optimization',
-        'Preventive maintenance'
-      ],
-      icon: '/img/other.jpeg'
-    }
-  ];
+const categories = [
+  { name: 'Smartphone', detail: 'Screen, battery, charging, water damage and software issues.', icon: Smartphone, tone: 'bg-blue-50 text-blue-700' },
+  { name: 'Laptop', detail: 'Keyboard, overheating, performance, display and startup issues.', icon: Laptop, tone: 'bg-violet-50 text-violet-700' },
+  { name: 'Tablet', detail: 'Cracked screens, battery concerns, charging and software issues.', icon: Tablet, tone: 'bg-cyan-50 text-cyan-700' },
+  { name: 'Smart Watch', detail: 'Screen, battery, pairing and charging problems.', icon: Watch, tone: 'bg-rose-50 text-rose-700' },
+  { name: 'Air Conditioner', detail: 'Cooling, leakage, noise, remote and odor concerns.', icon: AirVent, tone: 'bg-sky-50 text-sky-700' },
+  { name: 'Television', detail: 'Picture, sound, power and connectivity issues.', icon: Tv, tone: 'bg-amber-50 text-amber-700' },
+  { name: 'Gaming Console', detail: 'Overheating, controller, startup and software issues.', icon: Gamepad2, tone: 'bg-indigo-50 text-indigo-700' },
+  { name: 'Headphones', detail: 'Sound, battery, Bluetooth and cable problems.', icon: Headphones, tone: 'bg-fuchsia-50 text-fuchsia-700' },
+  { name: 'Printer', detail: 'Paper jams, printing, connection and ink or toner issues.', icon: Printer, tone: 'bg-emerald-50 text-emerald-700' },
+];
 
-  const whyChooseUs = [
-    {
-      title: 'Certified Technicians',
-      description: 'All our technicians are certified and background-checked professionals.',
-      icon: '/img/certificate.jpeg'
-    },
-    {
-      title: '90-Day Warranty',
-      description: 'All repairs come with a 90-day warranty for your peace of mind.',
-      icon: '/img/warranty.jpeg'
-    },
-    {
-      title: 'Fast Response',
-      description: 'Average response time of just 10 minutes for urgent repairs.',
-      icon: '/img/fast.jpeg'
-    },
-    {
-      title: 'Transparent Pricing',
-      description: 'No hidden fees. Get upfront pricing before any work begins.',
-      icon: '/img/trans.jpeg'
-    }
-  ];
-
+export default function ServicesPage() {
   return (
-    <div className="services-page">
-      {/* Hero Section */}
-      <section className="hero bg-blue-600 text-white py-20">
-        <div className="container mx-auto px-4 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">Our Repair Services</h1>
-          <p className="text-xl mb-8 max-w-2xl mx-auto">
-            Fast, reliable repairs for all your electronics and appliances with a 90-day warranty.
-          </p>
-          <Link href="/auth/login/" className="bg-white text-blue-600 font-bold py-3 px-8 rounded-full hover:bg-blue-50 transition duration-300 inline-block">
-            Book a Technician Now
-          </Link>
+    <div className="bg-white">
+      <section className="bg-slate-950 text-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-300">Services</p>
+          <div className="mt-4 grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
+            <div className="max-w-3xl">
+              <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">One place to request a device repair.</h1>
+              <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
+                Pick the device, choose the closest issue, and share the details needed to create your booking.
+              </p>
+            </div>
+            <Link href="/Book" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-500 px-5 text-sm font-bold text-white hover:bg-blue-400">
+              Start a booking <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Service Categories */}
-      <section className="py-16 container mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center mb-12">What Can We Fix For You?</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {serviceCategories.map((category, index) => (
-            <div key={index} className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300">
-              <div className="flex items-center mb-4">
-                <Image 
-                  src={category.icon} 
-                  alt={category.title} 
-                  width={40} 
-                  height={40} 
-                  className="mr-3"
-                />
-                <h3 className="text-xl font-semibold">{category.title}</h3>
-              </div>
-              <ul className="space-y-2">
-                {category.services.map((service, i) => (
-                  <li key={i} className="flex items-center">
-                    <span className="text-blue-500 mr-2">✓</span>
-                    {service}
-                  </li>
-                ))}
-              </ul>
-              <Link href={`/book-now?service=${encodeURIComponent(category.title)}`} className="mt-4 inline-block text-blue-600 font-medium hover:underline">
-                Book this service →
-              </Link>
-            </div>
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mb-9">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-950">Choose your device</h2>
+          <p className="mt-2 text-slate-600">These categories and issue options are available in the online booking flow.</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map(({ name, detail, icon: Icon, tone }) => (
+            <Link key={name} href={`/Book?service=${encodeURIComponent(name)}`} className="group rounded-3xl border border-slate-200 bg-white p-6 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-200/60">
+              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${tone}`}><Icon className="h-6 w-6" /></span>
+              <h3 className="mt-5 text-xl font-bold text-slate-950">{name}</h3>
+              <p className="mt-2 min-h-12 text-sm leading-6 text-slate-600">{detail}</p>
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700">Choose device <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Why Choose Us */}
-      <section className="py-16 bg-gray-50">
-  <div className="container mx-auto px-4">
-    <h2 className="text-3xl font-bold text-center mb-12">Why Choose FixFast?</h2>
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-      {whyChooseUs.map((item, index) => (
-        <div key={index} className="text-center p-6">
-          <div className="bg-blue-100 w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 overflow-hidden">
-            <Image 
-              src={item.icon} 
-              alt={item.title}
-              width={64}  // Container size (16 = 64px)
-              height={64}
-              className="object-cover p-2"  // Add padding if needed
-            />
-          </div>
-          <h3 className="text-xl font-semibold mb-2">{item.title}</h3>
-          <p className="text-gray-600">{item.description}</p>
-        </div>
-      ))}
-    </div>
-  </div>
-</section>
-
-      {/* How It Works */}
-      <section className="py-16 container mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center mb-12">How It Works</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="text-center p-6">
-            <div className="bg-blue-600 text-white w-12 h-12 mx-auto rounded-full flex items-center justify-center mb-4 text-xl font-bold">1</div>
-            <h3 className="text-xl font-semibold mb-2">Book Your Service</h3>
-            <p className="text-gray-600">Tell us what needs fixing and book a technician online or by phone.</p>
-          </div>
-          <div className="text-center p-6">
-            <div className="bg-blue-600 text-white w-12 h-12 mx-auto rounded-full flex items-center justify-center mb-4 text-xl font-bold">2</div>
-            <h3 className="text-xl font-semibold mb-2">Technician Arrives</h3>
-            <p className="text-gray-600">Our certified technician arrives at your location within the scheduled time.</p>
-          </div>
-          <div className="text-center p-6">
-            <div className="bg-blue-600 text-white w-12 h-12 mx-auto rounded-full flex items-center justify-center mb-4 text-xl font-bold">3</div>
-            <h3 className="text-xl font-semibold mb-2">Get It Fixed</h3>
-            <p className="text-gray-600">We fix it on the spot with a 90-day warranty on all repairs.</p>
-          </div>
-        </div>
-        <div className="text-center mt-12">
-          <Link href="/how-it-works" className="text-blue-600 font-medium hover:underline">
-            Learn more about our process →
-          </Link>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-16 bg-blue-600 text-white">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-6">Ready to Get Your Device Fixed?</h2>
-          <p className="text-xl mb-8 max-w-2xl mx-auto">
-            Our technicians are standing by to help you with all your repair needs.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Link href="/book-now" className="bg-white text-blue-600 font-bold py-3 px-8 rounded-full hover:bg-blue-50 transition duration-300 inline-block">
-              Book a Technician Now
-            </Link>
-            <Link href="/contact" className="bg-transparent border-2 border-white text-white font-bold py-3 px-8 rounded-full hover:bg-white hover:text-blue-600 transition duration-300 inline-block">
-              Contact Us
-            </Link>
-          </div>
+      <section className="border-y border-slate-100 bg-slate-50">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-3 lg:px-8">
+          {[
+            ['Describe', 'Tell us the device and issue so the request has the right context.'],
+            ['Verify', 'Confirm the email address with a one-time verification code.'],
+            ['Manage', 'After payment confirmation, find the booking reference and details in My bookings.'],
+          ].map(([title, detail], index) => (
+            <div key={title} className="flex gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-bold text-blue-700 shadow-sm">{String(index + 1).padStart(2, '0')}</span>
+              <div><h3 className="font-bold text-slate-950">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{detail}</p></div>
+            </div>
+          ))}
         </div>
       </section>
     </div>
   );
-};
-
-export default ServicesPage;
+}

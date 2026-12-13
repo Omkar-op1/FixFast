@@ -1,107 +1,154 @@
 // File: /app/api/Book-repair/route.js
-import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
-import { getServerSession } from 'next-auth'
-// import { authOptions } from '@/lib/auth'
-export const config = {
-    runtime: "nodejs",
-  };
+import { NextResponse } from 'next/server';
+import { randomBytes, randomUUID } from 'crypto';
+import { getServerSession } from 'next-auth';
+import prisma from '@/lib/prisma';
+import { authOptions } from '@/lib/auth';
+import { nextBookingNumber } from '@/lib/booking-number';
+
+export const runtime = 'nodejs';
+
+const PRICE_IN_RUPEES = 200;
+const promoDiscounts = { FASTFIX20: 20, SUMMER15: 15, QUICK10: 10 };
+
 export async function POST(request) {
   try {
-    const session = await getServerSession()
-    const data = await request.json()
-
-    // Validate required fields
-    if (!data.device || !data.customerDetails || !data.finalPrice) {
-      return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
-      )
-    }
-
-    // Check if user is authenticated
+    const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: 'Verify your email before booking.' }, { status: 401 });
+    }
+    if (
+      session.user.authMethod !== 'email-otp' ||
+      !session.user.emailOtpVerifiedAt ||
+      Date.now() - session.user.emailOtpVerifiedAt > 10 * 60 * 1000
+    ) {
+      return NextResponse.json({ error: 'Verify your email code again before starting payment.' }, { status: 401 });
     }
 
-    // Find or create the service based on device type
-    let service = await prisma.service.findFirst({
-      where: {
-        name: `${data.device} Repair`,
-        category: data.device
-      }
-    })
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!keyId || !keySecret) {
+      return NextResponse.json({ error: 'Online payments are not configured yet.' }, { status: 503 });
+    }
 
-    if (!service) {
-      service = await prisma.service.create({
+    const data = await request.json();
+    const device = String(data.device || '').trim();
+    const issue = String(data.issue || '').trim();
+    const preferredTime = String(data.preferredTime || 'ASAP').trim();
+    const promoCode = String(data.promoCode || '').trim().toUpperCase();
+    const customer = await prisma.user.findUnique({ where: { email: session.user.email } });
+    if (!customer || customer.role !== 'customer') {
+      return NextResponse.json({ error: 'A customer account is required to book a repair.' }, { status: 403 });
+    }
+    if (!device || !issue || !customer.phone || !customer.address) {
+      return NextResponse.json({ error: 'Complete your repair details and verify your email first.' }, { status: 400 });
+    }
+
+    const discount = promoCode ? promoDiscounts[promoCode] : 0;
+    if (promoCode && !discount) {
+      return NextResponse.json({ error: 'That promo code is not valid.' }, { status: 400 });
+    }
+    const amount = Math.round(PRICE_IN_RUPEES * (100 - discount));
+    const bookingId = data.bookingId || randomBytes(12).toString('hex');
+    const existingBooking = data.bookingId
+      ? await prisma.booking.findFirst({
+          where: { id: bookingId, customerId: customer.id, paymentStatus: 'Pending' },
+          include: { payment: true },
+        })
+      : null;
+    if (data.bookingId && !existingBooking) {
+      return NextResponse.json({ error: 'This pending booking could not be found.' }, { status: 404 });
+    }
+
+    const razorpayResponse = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        amount,
+        currency: 'INR',
+        receipt: randomUUID(),
+        notes: { bookingId, customerId: customer.id },
+      }),
+    });
+    const razorpayOrder = await razorpayResponse.json();
+    if (!razorpayResponse.ok) {
+      console.error('Razorpay order creation failed:', razorpayOrder);
+      return NextResponse.json({ error: 'Unable to start payment. Please try again.' }, { status: 502 });
+    }
+
+    const bookingNumber = existingBooking?.bookingNumber || await nextBookingNumber();
+    const booking = await prisma.$transaction(async (transaction) => {
+      let service = await transaction.service.findFirst({
+        where: { name: `${device} Repair`, category: device },
+      });
+      if (!service) {
+        service = await transaction.service.create({
+          data: {
+            name: `${device} Repair`,
+            description: `Repair service for ${device}`,
+            price: PRICE_IN_RUPEES,
+            category: device,
+            estimatedTime: '1-2 hours',
+          },
+        });
+      }
+
+      if (existingBooking) {
+        await transaction.payment.update({
+          where: { bookingId },
+          data: { amount: amount / 100, status: 'Pending', method: 'Razorpay', providerOrderId: razorpayOrder.id },
+        });
+        return transaction.booking.update({
+          where: { id: bookingId },
+          data: { bookingNumber, serviceId: service.id, deviceModel: device, issueDescription: issue, preferredTime },
+        });
+      }
+
+      const created = await transaction.booking.create({
         data: {
-          name: `${data.device} Repair`,
-          description: `Repair service for ${data.device}`,
-          price: data.finalPrice,
-          category: data.device,
-          estimatedTime: '1-2 hours'
-        }
-      })
-    }
-
-    // Get customer user record
-    const customer = await prisma.user.findUnique({
-      where: { email: session.user.email }
-    })
-
-    if (!customer) {
-      return NextResponse.json(
-        { error: 'Customer not found' },
-        { status: 404 }
-      )
-    }
-
-    // Create the booking
-    const booking = await prisma.booking.create({
-      data: {
-        customerId: customer.id,
-        serviceId: service.id,
-        status: 'Pending',
-        paymentStatus: 'Pending',
-        paymentMethod: 'Online',
-        customerLat: 0, // You'll need to get these from the customer's address
-        customerLng: 0, // You'll need to get these from the customer's address
-      }
-    })
-
-    // Create payment record
-    const payment = await prisma.payment.create({
-      data: {
-        bookingId: booking.id,
-        customerId: customer.id,
-        amount: data.finalPrice,
-        status: 'Paid',
-        method: 'Online'
-      }
-    })
-
-    // Update booking with payment status
-    await prisma.booking.update({
-      where: { id: booking.id },
-      data: { paymentStatus: 'Paid' }
-    })
+          id: bookingId,
+          bookingNumber,
+          customerId: customer.id,
+          serviceId: service.id,
+          status: 'Pending',
+          paymentStatus: 'Pending',
+          paymentMethod: 'Razorpay',
+          customerLat: 0,
+          customerLng: 0,
+          deviceModel: device,
+          issueDescription: issue,
+          preferredTime,
+        },
+      });
+      await transaction.payment.create({
+        data: {
+          bookingId,
+          customerId: customer.id,
+          amount: amount / 100,
+          status: 'Pending',
+          method: 'Razorpay',
+          providerOrderId: razorpayOrder.id,
+        },
+      });
+      return created;
+    });
 
     return NextResponse.json({
       success: true,
       bookingId: booking.id,
-      paymentId: payment.id,
-      message: 'Booking created successfully'
-    })
-
+      bookingNumber: booking.bookingNumber,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      razorpayOrderId: razorpayOrder.id,
+      keyId,
+      customer: { name: `${customer.firstname} ${customer.lastname}`.trim(), email: customer.email, phone: customer.phone },
+    });
   } catch (error) {
-    console.error('Error creating booking:', error)
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    console.error('Error creating payment order:', error);
+    return NextResponse.json({ error: 'Unable to create your booking payment.' }, { status: 500 });
   }
 }
 

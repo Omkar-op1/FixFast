@@ -1,177 +1,56 @@
-// app/pricing/page.jsx
 import Link from 'next/link';
+import { ArrowRight, BadgeInfo, CreditCard, ShieldCheck } from 'lucide-react';
 
-const PricingPage = () => {
+export default function PricingPage() {
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 font-sans">
-      {/* Header */}
-      <header className="text-center mb-10">
-        <h1 className="text-4xl font-bold text-gray-800 mb-2">FixFast Pricing</h1>
-        <p className="text-lg text-gray-600">Transparent pricing for all your repair needs</p>
-      </header>
+    <div className="bg-white">
+      <section className="bg-slate-950 text-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-300">Pricing</p>
+          <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Know what checkout charges before you book.</h1>
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">The current online booking flow has one clear payment amount. Repair estimates are not listed by device on this website.</p>
+        </div>
+      </section>
 
-      {/* Service Packages */}
-      <div className="bg-gray-50 p-8 rounded-lg mb-10">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Pre-Order Service Packages</h2>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Basic Package */}
-          <div className="bg-white p-6 rounded-lg shadow-sm">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Basic Package</h3>
-            <div className="text-3xl font-bold text-gray-800 mb-4">₹150</div>
-            <ul className="space-y-3 mb-6">
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>1 repair service</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>Standard parts included</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>90-day warranty</span>
-              </li>
-            </ul>
-            <Link 
-              href="/book-now" 
-              className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-center py-3 px-4 rounded font-bold transition-colors"
-            >
-              Buy
-            </Link>
-          </div>
+      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_.8fr] lg:px-8">
+        <div className="rounded-3xl border border-blue-100 bg-blue-50/70 p-8 sm:p-10">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-sm"><CreditCard className="h-6 w-6" /></div>
+          <p className="mt-8 text-sm font-bold uppercase tracking-[0.14em] text-blue-800">Online booking payment</p>
+          <p className="mt-2 text-5xl font-bold tracking-tight text-slate-950">₹200</p>
+          <p className="mt-4 max-w-xl leading-7 text-slate-700">This is the amount currently used by the online checkout before any valid promotion. The final amount is shown before you continue to Razorpay.</p>
+          <Link href="/Book" className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700">
+            Start a booking <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
 
-          {/* Premium Package */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border-2 border-blue-600 relative">
-            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-blue-600 text-white px-3 py-1 rounded text-sm">
-              MOST POPULAR
-            </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Premium Package</h3>
-            <div className="text-3xl font-bold text-gray-800 mb-4">₹350</div>
-            <ul className="space-y-3 mb-6">
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>2 free onsite-Inspection / Month</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>Priority scheduling</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>120-day warranty</span>
-              </li>
-            </ul>
-            <Link 
-              href="/book-now" 
-              className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-center py-3 px-4 rounded font-bold transition-colors"
-            >
-              Buy
-            </Link>
-          </div>
+        <div className="flex flex-col justify-center rounded-3xl border border-slate-200 bg-white p-8">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-5 w-5" /></div>
+          <h2 className="mt-5 text-2xl font-bold text-slate-950">Repair costs depend on the diagnosis</h2>
+          <p className="mt-3 leading-7 text-slate-600">This website does not publish device-specific parts or labor estimates. The online payment amount should not be treated as a quoted total for every possible repair. Confirm any additional work and its cost before proceeding with a technician.</p>
+          <p className="mt-5 flex items-start gap-2 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+            <BadgeInfo className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
+            Any active promo code and its discount are reflected in checkout before payment.
+          </p>
+        </div>
+      </section>
 
-          {/* Elite Package */}
-          <div className="bg-white p-6 rounded-lg shadow-sm">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Elite Package</h3>
-            <div className="text-3xl font-bold text-gray-800 mb-4">₹450</div>
-            <ul className="space-y-3 mb-6">
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>3 onsite Inspection / Month</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>free Replacement parts included upto 1000 Rs</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>VIP scheduling</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>180-day warranty</span>
-              </li>
-              <li className="flex items-center">
-                <span className="text-green-500 mr-2">✓</span>
-                <span>1 Free annual maintenance</span>
-              </li>
-            </ul>
-            <Link 
-              href="/book-now" 
-              className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-center py-3 px-4 rounded font-bold transition-colors"
-            >
-              Buy           </Link>
+      <section className="border-t border-slate-100 bg-slate-50">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <h2 className="text-2xl font-bold text-slate-950">What happens after payment?</h2>
+          <div className="mt-7 grid gap-5 md:grid-cols-3">
+            {[
+              ['Confirmation', 'A successful payment is verified before the booking is marked confirmed.'],
+              ['Reference', 'Your booking receives a readable reference such as FF-2026-000123.'],
+              ['Details', 'Sign in and open My bookings to review the saved booking information.'],
+            ].map(([title, detail]) => (
+              <article key={title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                <h3 className="font-bold text-slate-950">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{detail}</p>
+              </article>
+            ))}
           </div>
         </div>
-      </div>
-
-      {/* How Pricing Works */}
-      <div className="mb-10">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">How Our Pricing Works</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="text-center p-6">
-            <div className="text-4xl mb-4">🔧</div>
-            <h3 className="text-lg font-bold text-gray-800 mb-3">Device Assessment</h3>
-            <p className="text-gray-600">Our technicians first evaluate your device to determine the exact issue and required parts.</p>
-          </div>
-          <div className="text-center p-6">
-            <div className="text-4xl mb-4">💵</div>
-            <h3 className="text-lg font-bold text-gray-800 mb-3">Transparent Quote</h3>
-            <p className="text-gray-600">You'll receive a fixed-price quote with no hidden fees before we begin any work.</p>
-          </div>
-          <div className="text-center p-6">
-            <div className="text-4xl mb-4">🛠</div>
-            <h3 className="text-lg font-bold text-gray-800 mb-3">Quality Repair</h3>
-            <p className="text-gray-600">We use high-quality parts and provide warranty coverage for all repairs.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Common Repair Prices */}
-      <div className="bg-gray-50 p-8 rounded-lg">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Common Repair Prices</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="bg-gray-800 text-white">
-                <th className="p-3 text-left">Service</th>
-                <th className="p-3 text-left">Standard Price</th>
-                <th className="p-3 text-left">Premium Price</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-gray-200">
-                <td className="p-3">Smartphone Screen Replacement</td>
-                <td className="p-3">₹99-₹199</td>
-                <td className="p-3">₹149-₹299</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-3">Laptop Keyboard Repair</td>
-                <td className="p-3">₹79-₹149</td>
-                <td className="p-3">₹129-₹199</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-3">AC Unit Repair</td>
-                <td className="p-3">₹129-₹249</td>
-                <td className="p-3">₹199-₹349</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-3">Washing Machine Repair</td>
-                <td className="p-3">₹89-₹179</td>
-                <td className="p-3">₹139-₹229</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="text-center mt-5 text-gray-500">*Prices may vary based on device model and parts availability</p>
-      </div>
-
-      {/* Footer */}
-      <footer className="text-center mt-12 py-6 text-gray-500">
-        <p>© 2025 FixFast. All rights reserved.</p>
-      </footer>
+      </section>
     </div>
   );
-};
-
-export default PricingPage;
+}

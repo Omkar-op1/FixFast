@@ -69,27 +69,28 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
+    <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-14 sm:px-6">
+      <div className="w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,.08)] sm:p-9">
         <div className="text-center">
-          <h2 className="text-3xl font-extrabold text-gray-900">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Get started</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
             Create a customer account
           </h2>
           <div className="mt-4 space-y-1">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               Already have an account?{' '}
               <Link
                 href="/login"
-                className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
+                className="font-semibold text-blue-700 hover:text-blue-900"
               >
                 Sign in
               </Link>
             </p>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               Are you a technician?{' '}
               <Link
                 href="/register/technician"
-                className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
+                className="font-semibold text-blue-700 hover:text-blue-900"
               >
                 Register here
               </Link>
@@ -98,7 +99,7 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="mt-4 bg-red-50 border-l-4 border-red-500 p-4 rounded" role="alert">
+          <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4" role="alert">
             <div className="flex items-center">
               <svg
                 className="h-5 w-5 text-red-500 mr-2"
@@ -112,15 +113,15 @@ export default function RegisterPage() {
                   clipRule="evenodd"
                 />
               </svg>
-              <span className="text-sm text-red-700">{error}</span>
+              <span className="text-sm text-rose-800">{error}</span>
             </div>
           </div>
         )}
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 gap-y-4 gap-x-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="firstName" className="block text-sm font-semibold text-slate-700">
                 First name
               </label>
               <input
@@ -130,12 +131,12 @@ export default function RegisterPage() {
                 required
                 value={formData.firstName}
                 onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+                className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 outline-none transition focus:border-blue-500"
               />
             </div>
 
             <div>
-              <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="lastName" className="block text-sm font-semibold text-slate-700">
                 Last name
               </label>
               <input
@@ -145,13 +146,13 @@ export default function RegisterPage() {
                 required
                 value={formData.lastName}
                 onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+                className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 outline-none transition focus:border-blue-500"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="email" className="block text-sm font-semibold text-slate-700">
               Email address
             </label>
             <input
@@ -162,13 +163,13 @@ export default function RegisterPage() {
               required
               value={formData.email}
               onChange={handleChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+              className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 outline-none transition focus:border-blue-500"
               placeholder="you@example.com"
             />
           </div>
 
           <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="phone" className="block text-sm font-semibold text-slate-700">
               Phone number
             </label>
             <input
@@ -179,13 +180,13 @@ export default function RegisterPage() {
               required
               value={formData.phone}
               onChange={handleChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
-              placeholder="+1 (555) 123-4567"
+              className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 outline-none transition focus:border-blue-500"
+              placeholder="+91 9876543210"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="password" className="block text-sm font-semibold text-slate-700">
               Password
             </label>
             <input
@@ -197,13 +198,13 @@ export default function RegisterPage() {
               minLength="8"
               value={formData.password}
               onChange={handleChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+              className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 outline-none transition focus:border-blue-500"
               placeholder="At least 8 characters"
             />
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="confirmPassword" className="block text-sm font-semibold text-slate-700">
               Confirm password
             </label>
             <input
@@ -215,39 +216,17 @@ export default function RegisterPage() {
               minLength="8"
               value={formData.confirmPassword}
               onChange={handleChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+              className="mt-2 block w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-950 outline-none transition focus:border-blue-500"
             />
           </div>
 
-          <div className="flex items-start">
-            <div className="flex items-center h-5">
-              <input
-                id="terms"
-                name="terms"
-                type="checkbox"
-                required
-                className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded"
-              />
-            </div>
-            <div className="ml-3 text-sm">
-              <label htmlFor="terms" className="font-medium text-gray-700">
-                I agree to the{' '}
-                <Link href="/terms" className="text-blue-600 hover:text-blue-500 transition-colors">
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link href="/privacy" className="text-blue-600 hover:text-blue-500 transition-colors">
-                  Privacy Policy
-                </Link>
-              </label>
-            </div>
-          </div>
+          <p className="text-xs leading-5 text-slate-500">Use an email address you can access. Booking verification codes and account notices are sent there.</p>
 
           <div>
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors ${
+              className={`flex w-full justify-center rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                 isLoading ? 'opacity-75 cursor-not-allowed' : ''
               }`}
             >

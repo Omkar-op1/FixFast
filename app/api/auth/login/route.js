@@ -3,13 +3,17 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import prisma from "@/lib/prisma";
 
-const SECRET = process.env.JWT_SECRET || "your_secret_key"; // Store in .env
-
 export async function POST(req) {
   try {
-    const { email, password } = await req.json();
+    const secret = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET;
+    if (!secret) {
+      return NextResponse.json({ message: 'Authentication is not configured' }, { status: 503 });
+    }
 
-    if (!email || !password) {
+    const { email: rawEmail, password } = await req.json();
+    const email = String(rawEmail || '').trim().toLowerCase();
+
+    if (!email || typeof password !== 'string' || !password) {
       return NextResponse.json({ message: "All fields are required" }, { status: 400 });
     }
 
@@ -23,10 +27,11 @@ export async function POST(req) {
       return NextResponse.json({ message: "Invalid credentials" }, { status: 401 });
     }
 
-    const token = jwt.sign({ id: user.id, role: user.role }, SECRET, { expiresIn: "1d" });
+    const token = jwt.sign({ id: user.id, role: user.role }, secret, { expiresIn: "1d" });
 
     return NextResponse.json({ message: "Login successful", token }, { status: 200 });
   } catch (error) {
-    return NextResponse.json({ message: "Server error", error: error.message }, { status: 500 });
+    console.error('Login error:', error);
+    return NextResponse.json({ message: "Server error" }, { status: 500 });
   }
 }

@@ -4,17 +4,26 @@ import prisma from "@/lib/prisma";
 
 export async function POST(req) {
   try {
-    const {
-      firstname,
-      lastname,
-      email,
-      password,
-      phone,
-      userType = 'customer'
-    } = await req.json();
+    const body = await req.json();
+    const firstname = String(body.firstname || '').trim();
+    const lastname = String(body.lastname || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = body.password;
+    const phone = String(body.phone || '').trim();
+    const userType = body.userType || 'customer';
 
     // Validate required fields
-    if (!firstname || !lastname || !email || !password || !phone) {
+    if (
+      !firstname ||
+      firstname.length > 80 ||
+      !lastname ||
+      lastname.length > 80 ||
+      !email ||
+      email.length > 254 ||
+      typeof password !== 'string' ||
+      !phone ||
+      phone.length > 32
+    ) {
       return NextResponse.json(
         { 
           success: false, 
@@ -23,7 +32,7 @@ export async function POST(req) {
             firstname: !firstname,
             lastname: !lastname,
             email: !email,
-            password: !password,
+            password: typeof password !== 'string' || !password,
             phone: !phone
           }
         },
@@ -41,9 +50,9 @@ export async function POST(req) {
     }
 
     // Validate password length
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 128) {
       return NextResponse.json(
-        { success: false, message: "Password must be at least 8 characters" },
+        { success: false, message: "Password must be between 8 and 128 characters" },
         { status: 400 }
       );
     }
@@ -124,7 +133,6 @@ export async function POST(req) {
       {
         success: false,
         message: "Registration failed",
-        error: error.message,
       },
       { status: 500 }
     );

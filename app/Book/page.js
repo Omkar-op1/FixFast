@@ -1,19 +1,73 @@
-"use client"
+'use client';
 
-import { Smartphone, Laptop, Tablet, Watch, AirVent, Tv, Camera, Gamepad2, Headphones, Printer, Check, ChevronRight, Zap, Clock, ShieldCheck, Star, Wand2 } from 'lucide-react';
-import { useState } from 'react';
-import Link from 'next/link'; // Added missing import
+import { getSession, signIn } from 'next-auth/react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import {
+  AirVent,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock3,
+  CreditCard,
+  Gamepad2,
+  Headphones,
+  Laptop,
+  LoaderCircle,
+  Mail,
+  MapPin,
+  Printer,
+  ShieldCheck,
+  Smartphone,
+  Tablet,
+  Tv,
+  Watch,
+  Wrench,
+} from 'lucide-react';
 
+const devices = [
+  { name: 'Smartphone', icon: Smartphone },
+  { name: 'Laptop', icon: Laptop },
+  { name: 'Tablet', icon: Tablet },
+  { name: 'Smart Watch', icon: Watch },
+  { name: 'Air Conditioner', icon: AirVent },
+  { name: 'Television', icon: Tv },
+  { name: 'Gaming Console', icon: Gamepad2 },
+  { name: 'Headphones', icon: Headphones },
+  { name: 'Printer', icon: Printer },
+];
+
+const commonIssues = {
+  Smartphone: ['Screen cracked', 'Battery draining fast', 'Not charging', 'Water damage', 'Software issues'],
+  Laptop: ['Keyboard not working', 'Overheating', 'Slow performance', 'Screen issues', "Won't turn on"],
+  'Air Conditioner': ['Not cooling', 'Water leakage', 'Strange noises', 'Remote not working', 'Bad odor'],
+  Tablet: ['Cracked screen', 'Battery issue', 'Charging problem', 'Software issue'],
+  'Smart Watch': ['Cracked screen', 'Battery issue', 'Pairing problem', 'Not charging'],
+  Television: ['No picture', 'No sound', 'Won’t turn on', 'Connectivity issue'],
+  'Gaming Console': ['Overheating', 'Controller issue', 'Won’t turn on', 'Software issue'],
+  Headphones: ['No sound', 'Battery issue', 'Bluetooth issue', 'Damaged cable'],
+  Printer: ['Paper jam', 'Not printing', 'Connection issue', 'Ink or toner issue'],
+};
+
+const promos = { FASTFIX20: 20, SUMMER15: 15, QUICK10: 10 };
+const basePrice = 200;
+const steps = ['Device', 'Issue', 'Details', 'Email code', 'Payment'];
+
+async function loadRazorpay() {
+  if (window.Razorpay) return true;
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 export default function BookingPage() {
   const [step, setStep] = useState(1);
   const [selectedDevice, setSelectedDevice] = useState('');
-  const [issueType, setIssueType] = useState('');
-  const [userDescription, setUserDescription] = useState('');
-  const [useAIDiagnosis, setUseAIDiagnosis] = useState(false);
-  const [promoCode, setPromoCode] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState(false);
-  const [bookingId, setBookingId] = useState(false);
+  const [issue, setIssue] = useState('');
   const [bookingDetails, setBookingDetails] = useState({
     name: '',
     email: '',
@@ -21,465 +75,420 @@ export default function BookingPage() {
     address: '',
     preferredTime: 'ASAP',
   });
-let resul;
-  const devices = [
-    { name: 'Smartphone', icon: <Smartphone className="w-6 h-6" /> },
-    { name: 'Laptop', icon: <Laptop className="w-6 h-6" /> },
-    { name: 'Tablet', icon: <Tablet className="w-6 h-6" /> },
-    { name: 'Smart Watch', icon: <Watch className="w-6 h-6" /> },
-    { name: 'Air Conditioner', icon: <AirVent className="w-6 h-6" /> },
-    { name: 'Television', icon: <Tv className="w-6 h-6" /> },
-    { name: 'Camera', icon: <Camera className="w-6 h-6" /> },
-    { name: 'Gaming Console', icon: <Gamepad2 className="w-6 h-6" /> },
-    { name: 'Headphones', icon: <Headphones className="w-6 h-6" /> },
-    { name: 'Printer', icon: <Printer className="w-6 h-6" /> },
+  const [promoCode, setPromoCode] = useState('');
+  const [discount, setDiscount] = useState(0);
+  const [otp, setOtp] = useState('');
+  const [pendingBookingId, setPendingBookingId] = useState('');
+  const [pendingPaymentResponse, setPendingPaymentResponse] = useState(null);
+  const [bookingResult, setBookingResult] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  ];
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const service = params.get('service') || '';
+    const serviceDevice = devices.find(({ name }) => service.toLowerCase().includes(name.toLowerCase()));
+    const queryIssue = params.get('issue');
+    if (serviceDevice) setSelectedDevice(serviceDevice.name);
+    if (queryIssue) setIssue(queryIssue);
+    if (serviceDevice && queryIssue) setStep(3);
+    else if (serviceDevice) setStep(2);
+  }, []);
 
-  const commonIssues = {
-    'Smartphone': ['Screen cracked', 'Battery draining fast', 'Not charging', 'Water damage', 'Software issues'],
-    'Laptop': ['Keyboard not working', 'Overheating', 'Slow performance', 'Screen issues', 'Won\'t turn on'],
-    'Air Conditioner': ['Not cooling', 'Water leakage', 'Strange noises', 'Remote not working', 'Bad odor'],
+  const total = Math.round(basePrice * (100 - discount)) / 100;
+  const updateDetails = (field, value) => {
+    setBookingDetails((details) => ({ ...details, [field]: value }));
   };
 
-  const promoCodes = [
-    { code: 'FASTFIX20', discount: 20, description: 'Get 20% off your first repair' },
-    { code: 'SUMMER15', discount: 15, description: 'Summer special - 15% off AC services' },
-    { code: 'QUICK10', discount: 10, description: '10% off for urgent repairs' },
-  ];
-
-  const basePrice = 200;
-  const [finalPrice, setFinalPrice] = useState(basePrice);
-  const [bookingResult, setBookingResult] = useState(null); // Changed from bookingId to bookingResult
-
-  const handleDeviceSelect = (device) => {
-    setSelectedDevice(device);
-    setStep(2);
-  };
-
-  const handleIssueSelect = (issue) => {
-    setIssueType(issue);
-    setStep(3);
-  };
-
-  const applyPromoCode = () => {
-    const promo = promoCodes.find(p => p.code === promoCode);
-    if (promo) {
-      setFinalPrice(basePrice - (basePrice * promo.discount / 100));
-      setAppliedPromo(true);
+  const sendOtp = async (event) => {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const response = await fetch('/api/auth/booking-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bookingDetails),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to send the email code.');
+      setNotice(`A 6-digit code has been sent to ${bookingDetails.email}.`);
+      setStep(4);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to send the email code.');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleBookingSubmit = async (e) => {
-    e.preventDefault();
-    
-    const bookingData = {
-      device: selectedDevice,
-      issue: issueType || userDescription,
-      promoCode: appliedPromo ? promoCode : null,
-      finalPrice,
-      customerDetails: bookingDetails,
-    };
-    window.open("https://rzp.io/rzp/PnP9AiZ", "_blank", "noopener,noreferrer,width=800,height=600");
-
+  const verifyOtp = async (event) => {
+    event.preventDefault();
+    setError('');
+    setBusy(true);
     try {
+      const result = await signIn('email-otp', {
+        redirect: false,
+        email: bookingDetails.email,
+        code: otp,
+      });
+      if (!result?.ok || result.error) {
+        throw new Error(
+          result?.status === 401
+            ? 'That code was not accepted. Check the email address and latest 6-digit code, then try again.'
+            : 'Email verification could not be completed. Please try again.',
+        );
+      }
+      await getSession();
+      setNotice('Email verified. You’re signed in and ready to book.');
+      setStep(5);
+    } catch (verificationError) {
+      setError(verificationError.message || 'Unable to verify your email.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyPayment = async (paymentResponse) => {
+    setPendingPaymentResponse(paymentResponse);
+    setBusy(true);
+    setError('');
+    try {
+      const verificationResponse = await fetch('/api/payments/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(paymentResponse),
+      });
+      const verification = await verificationResponse.json();
+      if (!verificationResponse.ok) {
+        throw new Error(verification.error || 'We could not confirm your payment yet.');
+      }
+      setPendingPaymentResponse(null);
+      setBookingResult(verification.booking);
+      setStep(6);
+    } catch (verificationError) {
+      setError(
+        `${verificationError.message || 'Unable to confirm your payment.'} Your payment may have succeeded. Retry confirmation below; do not pay again.`,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startPayment = async () => {
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const loaded = await loadRazorpay();
+      if (!loaded) throw new Error('Payment checkout could not load. Check your connection and try again.');
+
       const response = await fetch('/api/Book-repair', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bookingData),
+        body: JSON.stringify({
+          device: selectedDevice,
+          issue,
+          preferredTime: bookingDetails.preferredTime,
+          promoCode: discount ? promoCode : '',
+          bookingId: pendingBookingId || undefined,
+        }),
       });
-  
-      const result = await response.json();
-      setBookingResult(result); // Store the entire result
-      console.log(resul)
-      if (response.ok) {
-        console.log('Booking successful:', result);
-        // setBookingId(result.bookingId); // Store the booking ID from API response
-        setStep(5); // Move to success step
-      }
-    } catch (error) {
-      console.error('Error submitting booking:', error);
+      const order = await response.json();
+      if (!response.ok) throw new Error(order.error || 'Unable to start your payment.');
+      setPendingBookingId(order.bookingId);
+
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'FixFast',
+        description: `${selectedDevice} repair`,
+        order_id: order.razorpayOrderId,
+        prefill: order.customer,
+        theme: { color: '#2563eb' },
+        handler: verifyPayment,
+        modal: {
+          ondismiss: () => {
+            setBusy(false);
+            setNotice('Payment was not completed. Your booking is saved as pending.');
+          },
+        },
+      });
+      checkout.open();
+    } catch (paymentError) {
+      setError(paymentError.message || 'Unable to start your payment.');
+      setBusy(false);
     }
   };
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Progress Bar */}
-      <div className="bg-white shadow-sm">
-      <div className="max-w-3xl mx-auto px-4 py-8">
-  <div className="flex items-center justify-between relative">
-    {/* Background track line */}
-    <div className="absolute top-5 left-0 right-0 h-2 bg-gray-200 -z-10 rounded-full"
-         style={{ left: '10%', right: '10%' }}></div>
-    
-    {/* Animated arrow progress line */}
-    <div className="absolute top-5 h-2 bg-blue-600 -z-10 transition-all duration-500 ease-out rounded-full"
-         style={{ 
-           left: '10%',
-           width: step === 1 ? '0%' : 
-                  step === 2 ? '33%' :
-                  step === 3 ? '66%' : '100%',
-           clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%)'
-         }}>
-      <div className="absolute right-0 top-1/2 w-3 h-3 bg-blue-600 transform rotate-45 -translate-y-1/2"></div>
-    </div>
-
-    {[1, 2, 3, 4].map((stepNumber) => (
-      <div key={stepNumber} className="flex flex-col items-center relative z-10">
-        {/* Step circle */}
-        <div className={`
-          w-10 h-10 rounded-full flex items-center justify-center
-          border-4 ${step >= stepNumber ? 'border-blue-600' : 'border-gray-200'}
-          ${step === stepNumber ? 'scale-110 ring-4 ring-blue-200' : ''}
-          transition-all duration-300
-          ${step > stepNumber ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'}
-          font-semibold
-          shadow-sm
-        `}>
-          {stepNumber}
+    <div className="min-h-full bg-slate-50 px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <div className="text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
+            <Wrench className="h-6 w-6" />
+          </span>
+          <p className="mt-5 text-sm font-bold uppercase tracking-[0.16em] text-blue-600">Repair request</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Book your repair</h1>
+          <p className="mt-3 text-slate-600">Share the issue, verify your email, and confirm the online booking payment.</p>
         </div>
-        
-        {/* Step label */}
-        <span className={`
-          text-xs mt-2 font-medium text-center
-          ${step >= stepNumber ? 'text-blue-600' : 'text-gray-500'}
-          ${step === stepNumber ? 'font-bold' : ''}
-        `}>
-          {['Device', 'Issue', 'Details', 'Confirm'][stepNumber - 1]}
-        </span>
-      </div>
-    ))}
-  </div>
-</div>
-      </div>
 
-      <div className="container mx-auto px-4 py-12">
-        {/* Step 1: Select Device */}
-        {step === 1 && (
-          <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
-            <h2 className="text-2xl font-bold text-gray-800 mb-6">What device needs repair?</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {devices.map((device) => (
-                <button
-                  key={device.name}
-                  onClick={() => handleDeviceSelect(device.name)}
-                  className="flex flex-col items-center p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all"
-                >
-                  <div className="bg-blue-100 p-3 rounded-full mb-2 text-blue-600">
-                    {device.icon}
+        {step < 6 && (
+          <div className="mx-auto mt-10 flex max-w-3xl items-center">
+            {steps.map((label, index) => {
+              const number = index + 1;
+              const complete = step > number;
+              return (
+                <div key={label} className="flex flex-1 items-center last:flex-none">
+                  <div className="flex flex-col items-center">
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${
+                      complete ? 'bg-emerald-500 text-white' : step === number ? 'bg-blue-600 text-white' : 'bg-white text-slate-400 ring-1 ring-slate-200'
+                    }`}>
+                      {complete ? <Check className="h-4 w-4" /> : number}
+                    </span>
+                    <span className={`mt-2 hidden text-xs font-semibold sm:block ${step >= number ? 'text-slate-800' : 'text-slate-400'}`}>{label}</span>
                   </div>
-                  <span className="font-medium">{device.name}</span>
-                </button>
-              ))}
-            </div>
+                  {index < steps.length - 1 && <span className={`mx-2 mb-5 h-px flex-1 sm:mx-4 ${step > number ? 'bg-emerald-300' : 'bg-slate-200'}`} />}
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {/* Step 2: Select Issue */}
-        {step === 2 && (
-          <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
-            <div className="flex items-center mb-6">
-              <button onClick={() => setStep(1)} className="mr-4 text-gray-500 hover:text-blue-600">
-                <ChevronRight className="w-6 h-6 rotate-180" />
-              </button>
-              <h2 className="text-2xl font-bold text-gray-800">What's the issue with your {selectedDevice}?</h2>
-            </div>
+        <div className="mx-auto mt-8 max-w-3xl rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+          {error && <div role="alert" aria-live="assertive" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+          {notice && <div role="status" className="mb-6 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">{notice}</div>}
 
-            <div className="mb-8">
-              <h3 className="font-medium text-gray-700 mb-3">Common issues</h3>
-              <div className="space-y-2">
-                {(commonIssues[selectedDevice] || []).map((issue) => (
+          {step === 1 && (
+            <section>
+              <h2 className="text-xl font-bold text-slate-950">What needs fixing?</h2>
+              <p className="mt-1 text-sm text-slate-500">Choose the device you need help with.</p>
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {devices.map(({ name, icon: Icon }) => (
                   <button
-                    key={issue}
-                    onClick={() => handleIssueSelect(issue)}
-                    className="w-full text-left p-3 border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all"
+                    type="button"
+                    key={name}
+                    onClick={() => { setSelectedDevice(name); setStep(2); setError(''); }}
+                    className="group rounded-2xl border border-slate-200 p-4 text-left hover:border-blue-300 hover:bg-blue-50/60"
                   >
-                    {issue}
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-blue-600"><Icon className="h-5 w-5" /></span>
+                    <span className="mt-3 block text-sm font-semibold text-slate-800">{name}</span>
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
+          )}
 
-            <div className="mb-6">
-              <h3 className="font-medium text-gray-700 mb-3">Or describe the issue yourself</h3>
-              <textarea
-                placeholder="Describe the problem in detail..."
-                className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                rows={3}
-                value={userDescription}
-                onChange={(e) => setUserDescription(e.target.value)}
-              ></textarea>
-            </div>
-
-            <div className="flex items-center justify-between">
+          {step === 2 && (
+            <section>
+              <button onClick={() => setStep(1)} className="mb-5 inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-blue-600"><ArrowLeft className="h-4 w-4" /> Devices</button>
+              <h2 className="text-xl font-bold text-slate-950">What’s wrong with your {selectedDevice.toLowerCase()}?</h2>
+              <p className="mt-1 text-sm text-slate-500">Choose a common issue or describe it in your own words.</p>
+              <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                {(commonIssues[selectedDevice] || []).map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    onClick={() => { setIssue(item); setError(''); }}
+                    className={`rounded-xl border px-4 py-3 text-left text-sm font-medium ${issue === item ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:border-blue-200'}`}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <label className="mt-6 block text-sm font-semibold text-slate-700">
+                Describe the issue
+                <textarea
+                  rows={3}
+                  value={issue}
+                  onChange={(event) => setIssue(event.target.value)}
+                  placeholder="Add any useful details for your technician..."
+                  className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                />
+              </label>
               <button
-                onClick={() => setUseAIDiagnosis(true)}
-                className="flex items-center text-blue-600 font-medium"
+                onClick={() => issue.trim() ? setStep(3) : setError('Choose an issue or add a short description.')}
+                className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700 sm:w-auto"
               >
-                <Wand2 className="w-5 h-5 mr-2" />
-                Try AI Diagnosis
+                Continue <ArrowRight className="h-4 w-4" />
               </button>
-              <button
-                onClick={() => setStep(3)}
-                disabled={!issueType && !userDescription}
-                className={`px-6 py-3 rounded-lg font-medium ${issueType || userDescription ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
-              >
-                Continue
-              </button>
-            </div>
-          </div>
-        )}
+            </section>
+          )}
 
-        {/* Step 3: Booking Details */}
-        {step === 3 && (
-          <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
-            <div className="flex items-center mb-6">
-              <button onClick={() => setStep(2)} className="mr-4 text-gray-500 hover:text-blue-600">
-                <ChevronRight className="w-6 h-6 rotate-180" />
-              </button>
-              <h2 className="text-2xl font-bold text-gray-800">Enter your details</h2>
-            </div>
-
-            <form onSubmit={(e) => { e.preventDefault(); setStep(4); }}>
-              <div className="space-y-4 mb-6">
-                <div>
-                  <label className="block text-gray-700 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    value={bookingDetails.name}
-                    onChange={(e) => setBookingDetails({...bookingDetails, name: e.target.value})}
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    required
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    value={bookingDetails.email}
-                    onChange={(e) => setBookingDetails({...bookingDetails, email: e.target.value})}
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 mb-1">Phone Number</label>
-                  <input
-                    type="tel"
-                    required
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    value={bookingDetails.phone}
-                    onChange={(e) => setBookingDetails({...bookingDetails, phone: e.target.value})}
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 mb-1">Address</label>
+          {step === 3 && (
+            <section>
+              <button onClick={() => setStep(2)} className="mb-5 inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-blue-600"><ArrowLeft className="h-4 w-4" /> Issue</button>
+              <h2 className="text-xl font-bold text-slate-950">Where should we meet you?</h2>
+              <p className="mt-1 text-sm text-slate-500">We’ll use your email to verify and create your customer account.</p>
+              <form onSubmit={sendOtp} className="mt-6 grid gap-4 sm:grid-cols-2">
+                {[
+                  ['name', 'Full name', 'text', 'Jane Smith'],
+                  ['email', 'Email address', 'email', 'you@example.com'],
+                  ['phone', 'Phone number', 'tel', '+91 98765 43210'],
+                ].map(([field, label, type, placeholder]) => (
+                  <label key={field} className={`text-sm font-semibold text-slate-700 ${field === 'name' ? 'sm:col-span-2' : ''}`}>
+                    {label}
+                    <input
+                      type={type}
+                      required
+                      autoComplete={field === 'name' ? 'name' : field}
+                      value={bookingDetails[field]}
+                      onChange={(event) => updateDetails(field, event.target.value)}
+                      placeholder={placeholder}
+                      className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    />
+                  </label>
+                ))}
+                <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
+                  Service address
                   <textarea
                     required
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    rows={3}
+                    rows={2}
                     value={bookingDetails.address}
-                    onChange={(e) => setBookingDetails({...bookingDetails, address: e.target.value})}
-                  ></textarea>
-                </div>
-                <div>
-                  <label className="block text-gray-700 mb-1">Preferred Time</label>
+                    onChange={(event) => updateDetails('address', event.target.value)}
+                    placeholder="House, street, city and postal code"
+                    className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
+                  Preferred time
                   <select
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     value={bookingDetails.preferredTime}
-                    onChange={(e) => setBookingDetails({...bookingDetails, preferredTime: e.target.value})}
+                    onChange={(event) => updateDetails('preferredTime', event.target.value)}
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                   >
                     <option value="ASAP">As soon as possible</option>
-                    <option value="MORNING">Morning (9AM-12PM)</option>
-                    <option value="AFTERNOON">Afternoon (12PM-4PM)</option>
-                    <option value="EVENING">Evening (4PM-8PM)</option>
+                    <option value="MORNING">Morning (9 AM–12 PM)</option>
+                    <option value="AFTERNOON">Afternoon (12–4 PM)</option>
+                    <option value="EVENING">Evening (4–8 PM)</option>
                   </select>
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <div>
-                  <label className="block text-gray-700 mb-1">Promo Code (Optional)</label>
-                  <div className="flex">
+                </label>
+                <div className="sm:col-span-2">
+                  <label className="text-sm font-semibold text-slate-700">Promo code (optional)</label>
+                  <div className="mt-2 flex gap-2">
                     <input
-                      type="text"
-                      className="p-3 border border-gray-200 rounded-l-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter code"
                       value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
+                      onChange={(event) => { setPromoCode(event.target.value.toUpperCase()); setDiscount(0); }}
+                      placeholder="FASTFIX20"
+                      className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
                     <button
                       type="button"
-                      onClick={applyPromoCode}
-                      className="bg-blue-600 text-white px-4 rounded-r-lg hover:bg-blue-700"
+                      onClick={() => {
+                        const nextDiscount = promos[promoCode.trim().toUpperCase()];
+                        setDiscount(nextDiscount || 0);
+                        setNotice(nextDiscount ? `${nextDiscount}% discount applied.` : promoCode ? 'That promo code is not valid.' : '');
+                      }}
+                      className="rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       Apply
                     </button>
                   </div>
-                  {appliedPromo && (
-                    <p className="text-green-600 text-sm mt-1">Promo code applied successfully!</p>
-                  )}
                 </div>
-                <button
-                  type="submit"
-                  className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
-                >
-                  Continue to Payment
+                <button disabled={busy} className="mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-70 sm:col-span-2">
+                  {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                  Email me a verification code
                 </button>
-              </div>
+              </form>
+            </section>
+          )}
+
+          {step === 4 && (
+            <form onSubmit={verifyOtp} className="mx-auto max-w-md py-4 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><Mail className="h-6 w-6" /></span>
+              <h2 className="mt-5 text-xl font-bold text-slate-950">Check your inbox</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Enter the 6-digit code we sent to <strong>{bookingDetails.email}</strong>. It expires in 10 minutes.</p>
+              <label className="sr-only" htmlFor="booking-otp">Verification code</label>
+              <input
+                id="booking-otp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                pattern="[0-9]{6}"
+                required
+                value={otp}
+                onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                className="mx-auto mt-6 block w-full max-w-xs rounded-xl border border-slate-200 px-4 py-4 text-center text-2xl font-bold tracking-[0.4em] outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              />
+              <button disabled={busy} className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-70">
+                {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                Verify email & sign in
+              </button>
+              <button type="button" onClick={() => { setOtp(''); setStep(3); setNotice(''); }} className="mt-4 text-sm font-semibold text-slate-500 hover:text-blue-600">Change details or request another code</button>
             </form>
-          </div>
-        )}
+          )}
 
-        {/* Step 4: Confirmation and Payment */}
-        {step === 4 && (
-          <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden">
-            <div className="p-6 border-b border-gray-200">
-              <div className="flex items-center mb-6">
-                <button onClick={() => setStep(3)} className="mr-4 text-gray-500 hover:text-blue-600">
-                  <ChevronRight className="w-6 h-6 rotate-180" />
-                </button>
-                <h2 className="text-2xl font-bold text-gray-800">Confirm your booking</h2>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-6">
-                <div className="md:col-span-2">
-                  <div className="bg-gray-50 p-4 rounded-lg mb-4">
-                    <h3 className="font-medium text-gray-800 mb-2">Service Details</h3>
-                    <div className="flex items-center mb-2">
-                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 mr-3">
-                        <Smartphone className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="font-medium">{selectedDevice} Repair</p>
-                        <p className="text-sm text-gray-600">{issueType || 'Custom issue'}</p>
-                      </div>
-                    </div>
+          {step === 5 && (
+            <section>
+              <h2 className="text-xl font-bold text-slate-950">Review and pay</h2>
+              <p className="mt-1 text-sm text-slate-500">Your account is verified. Payment is securely processed by Razorpay.</p>
+              <div className="mt-6 grid gap-5 md:grid-cols-[1fr_260px]">
+                <div className="space-y-4">
+                  <div className="rounded-2xl bg-slate-50 p-5">
+                    <h3 className="font-bold text-slate-900">{selectedDevice} repair</h3>
+                    <p className="mt-1 text-sm text-slate-600">{issue}</p>
+                    <p className="mt-4 flex items-center gap-2 text-sm text-slate-600"><Clock3 className="h-4 w-4 text-blue-600" /> {bookingDetails.preferredTime === 'ASAP' ? 'As soon as possible' : bookingDetails.preferredTime}</p>
                   </div>
-
-                  <div className="bg-gray-50 p-4 rounded-lg mb-4">
-                    <h3 className="font-medium text-gray-800 mb-2">Customer Details</h3>
-                    <div className="space-y-2">
-                      <p><span className="text-gray-600">Name:</span> {bookingDetails.name}</p>
-                      <p><span className="text-gray-600">Phone:</span> {bookingDetails.phone}</p>
-                      <p><span className="text-gray-600">Email:</span> {bookingDetails.email}</p>
-                      <p><span className="text-gray-600">Address:</span> {bookingDetails.address}</p>
-                      <p><span className="text-gray-600">Time:</span> {bookingDetails.preferredTime === 'ASAP' ? 'As soon as possible' : bookingDetails.preferredTime}</p>
-                    </div>
+                  <div className="rounded-2xl bg-slate-50 p-5">
+                    <h3 className="font-bold text-slate-900">Service address</h3>
+                    <p className="mt-2 text-sm text-slate-600">{bookingDetails.name} · {bookingDetails.phone}</p>
+                    <p className="mt-1 flex gap-2 text-sm text-slate-600"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />{bookingDetails.address}</p>
                   </div>
-
-                  {useAIDiagnosis && (
-                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 mb-4">
-                      <div className="flex items-start">
-                        <Wand2 className="w-5 h-5 text-blue-600 mr-2 mt-0.5" />
-                        <div>
-                          <h3 className="font-medium text-blue-800 mb-1">AI Diagnosis Enabled</h3>
-                          <p className="text-sm text-blue-700">Our technician will use AI-assisted tools to accurately diagnose your device issue.</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
-
-                <div className="md:col-span-1">
-                  <div className="bg-gray-50 p-4 rounded-lg sticky top-4">
-                    <h3 className="font-medium text-gray-800 mb-3">Payment Summary</h3>
-                    <div className="space-y-3">
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Service Charge</span>
-                        <span>₹499</span>
-                      </div>
-                      {appliedPromo && (
-                        <div className="flex justify-between text-green-600">
-                          <span>Promo Discount ({promoCodes.find(p => p.code === promoCode).discount}%)</span>
-                          <span>-₹{basePrice * promoCodes.find(p => p.code === promoCode).discount / 100}</span>
-                        </div>
-                      )}
-                      <div className="border-t border-gray-200 pt-2 mt-2 flex justify-between font-medium">
-                        <span>Total</span>
-                        <span>₹{finalPrice}</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 space-y-3">
-                      <div className="flex items-center text-sm text-gray-600">
-                        <ShieldCheck className="w-4 h-4 mr-2 text-green-500" />
-                        <span>90-day warranty included</span>
-                      </div>
-                      <div className="flex items-center text-sm text-gray-600">
-                        <Clock className="w-4 h-4 mr-2 text-blue-500" />
-                        <span>10-minute average response time</span>
-                      </div>
-                      <div className="flex items-center text-sm text-gray-600">
-                        <Star className="w-4 h-4 mr-2 text-yellow-500" />
-                        <span>4.9/5 rated technicians</span>
-                      </div>
-                    </div>
-                        
-                    <button
-                      onClick={handleBookingSubmit}
-                      className="w-full mt-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium flex items-center justify-center"
-                    >
-                      <Zap className="w-5 h-5 mr-2" />
-                      Confirm & Pay ₹{finalPrice}
+                <aside className="rounded-2xl border border-slate-200 p-5">
+                  <h3 className="font-bold text-slate-900">Payment summary</h3>
+                  <div className="mt-4 flex justify-between text-sm text-slate-600"><span>Online booking payment</span><span>₹{basePrice}</span></div>
+                  {discount > 0 && <div className="mt-2 flex justify-between text-sm text-emerald-700"><span>Discount ({discount}%)</span><span>−₹{basePrice - total}</span></div>}
+                  <div className="mt-4 flex justify-between border-t border-slate-200 pt-4 font-bold text-slate-950"><span>Total</span><span>₹{total}</span></div>
+                  <p className="mt-4 text-xs leading-5 text-slate-500">This online payment is not a device-specific repair estimate. Confirm any additional work and its cost before proceeding.</p>
+                  {pendingPaymentResponse ? (
+                    <button onClick={() => verifyPayment(pendingPaymentResponse)} disabled={busy} className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-70">
+                      {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                      {busy ? 'Confirming payment…' : 'Retry payment confirmation'}
                     </button>
-                  </div>
+                  ) : (
+                    <button onClick={startPayment} disabled={busy} className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-70">
+                      {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+                      Pay ₹{total}
+                    </button>
+                  )}
+                  {!pendingPaymentResponse && <button onClick={() => setStep(3)} className="mt-3 w-full text-sm font-semibold text-slate-500 hover:text-blue-600">Edit details</button>}
+                </aside>
+              </div>
+            </section>
+          )}
+
+          {step === 6 && bookingResult && (
+            <section className="mx-auto max-w-xl py-4">
+              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Check className="h-8 w-8" /></span>
+              <p className="mt-5 text-center text-sm font-bold uppercase tracking-[0.16em] text-emerald-600">Payment confirmed</p>
+              <h2 className="mt-2 text-center text-2xl font-bold text-slate-950">Your repair is booked</h2>
+              <p className="mt-2 text-center text-sm text-slate-600">We’ve sent your booking confirmation to {bookingResult.email}.</p>
+              <div className="mt-7 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                  <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Booking number</p><p className="mt-1 break-all font-mono text-sm font-bold text-slate-950">{bookingResult.bookingNumber}</p></div>
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">Paid</span>
                 </div>
+                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
+                  <div><dt className="text-slate-500">Service</dt><dd className="mt-1 font-semibold text-slate-900">{bookingResult.service}</dd></div>
+                  <div><dt className="text-slate-500">Amount paid</dt><dd className="mt-1 font-semibold text-slate-900">₹{bookingResult.amount}</dd></div>
+                  <div><dt className="text-slate-500">Issue</dt><dd className="mt-1 font-semibold text-slate-900">{bookingResult.issue}</dd></div>
+                  <div><dt className="text-slate-500">Preferred time</dt><dd className="mt-1 font-semibold text-slate-900">{bookingResult.preferredTime === 'ASAP' ? 'As soon as possible' : bookingResult.preferredTime}</dd></div>
+                  <div className="col-span-2"><dt className="text-slate-500">Service address</dt><dd className="mt-1 font-semibold text-slate-900">{bookingResult.address}</dd></div>
+                </dl>
               </div>
-            </div>
-          </div>
-        )}
-
-
-{step === 5 && (
-    <div className="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden p-8 text-center">
-      <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-        <Check className="w-10 h-10 text-green-600" />
-      </div>
-      <h2 className="text-2xl font-bold text-gray-800 mb-3">Booking Confirmed!</h2>
-      <p className="text-gray-600 mb-6">
-        Your technician will arrive within 10 minutes. We've sent the details to {bookingDetails.email}.
-      </p>
-      {bookingResult?.bookingId && (
-        <div className="bg-blue-50 p-4 rounded-lg mb-6">
-          <p className="font-medium">Booking Reference: {bookingResult.bookingId}</p>
+              <Link href={`/order/${bookingResult.bookingNumber}`} className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 font-semibold text-white hover:bg-blue-700">
+                View booking details <ArrowRight className="h-4 w-4" />
+              </Link>
+            </section>
+          )}
         </div>
-      )}
-      {bookingResult?.bookingId && (
-        <Link href={`/order/${bookingResult.bookingId}`} className="block">
-          <button className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
-            Track Order
-          </button>
-        </Link>
-      )}
-    </div>
-  )}    {/* Features Section */}
-        {step !== 5 && (
-          <div className="max-w-4xl mx-auto mt-12 grid sm:grid-cols-2 md:grid-cols-3 gap-6">
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex items-start">
-              <ShieldCheck className="w-6 h-6 text-blue-600 mr-3 mt-0.5 flex-shrink-0" />
-              <div>
-                <h3 className="font-medium mb-1">Verified Experts</h3>
-                <p className="text-sm text-gray-600">All technicians are background-checked and certified</p>
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex items-start">
-              <Clock className="w-6 h-6 text-blue-600 mr-3 mt-0.5 flex-shrink-0" />
-              <div>
-                <h3 className="font-medium mb-1">10-Minute Response</h3>
-                <p className="text-sm text-gray-600">Average technician arrival time in your area</p>
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex items-start">
-              <Check className="w-6 h-6 text-blue-600 mr-3 mt-0.5 flex-shrink-0" />
-              <div>
-                <h3 className="font-medium mb-1">90-Day Warranty</h3>
-                <p className="text-sm text-gray-600">On all parts and labor for your peace of mind</p>
-              </div>
-            </div>
-          </div>
-        )}
+
+        {step < 6 && <p className="mx-auto mt-5 flex max-w-3xl items-center justify-center gap-2 text-center text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-emerald-500" />Your contact details are used to verify and manage this repair request.</p>}
       </div>
-    </main>
+    </div>
   );
 }

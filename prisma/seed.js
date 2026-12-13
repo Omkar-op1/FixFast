@@ -128,10 +128,13 @@ async function main() {
     },
   ];
 
-  await prisma.user.createMany({
-    data: users,
-    skipDuplicates: true,
-  });
+  for (const user of users) {
+    await prisma.user.upsert({
+      where: { email: user.email },
+      update: {},
+      create: user,
+    });
+  }
 
   console.log("Users seeded successfully!");
 }
